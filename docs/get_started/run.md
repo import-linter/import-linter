@@ -118,11 +118,13 @@ lint-imports --debug
 ### Running using pre-commit
 
 It is possible to run Import Linter as a [pre-commit](https://pre-commit.com) hook.
-However, this must use `language: system` to allow Import Linter to analyze your packages from within
-a virtual environment.
+Because Import Linter needs access to the packages it analyzes on Python's import path, the
+recommended setup installs `import-linter` in your project's virtual environment (for example as a
+dev dependency) and runs it with `language: system`.
 
-Assuming you're running pre-commit from within your virtual environment,
-you can include this in your `.pre-commit-config.yaml` file:
+If you run `pre-commit` from within an activated virtual environment, you can use either a local
+hook or the hook defined in this repository's `.pre-commit-hooks.yaml` (which also uses
+`language: system` and `pass_filenames: false`):
 
 ```yaml
 repos:
@@ -135,8 +137,8 @@ repos:
     pass_filenames: false
 ```
 
-Or, if you prefer pre-commit to install Import Linter separately, you can do this (replacing `<import linter version>`
-with the version number of Import Linter you wish to use):
+Or using the upstream hook (replacing `<import linter version>` with the version tag of Import
+Linter you wish to use):
 
 ```yaml
 - repo: https://github.com/import-linter/import-linter
@@ -144,3 +146,25 @@ with the version number of Import Linter you wish to use):
   hooks:
   - id: import-linter
 ```
+
+Both configurations expect `import-linter` (along with the packages under `root_package`) to
+already be installed in your environment. If you run `git commit` outside an activated virtual
+environment, prefix `entry` with your environment runner (for example `uv run lint-imports` or
+`poetry run lint-imports`).
+
+If you want `pre-commit` to install Import Linter in its own isolated environment instead, override
+`language: python` on the upstream hook:
+
+```yaml
+- repo: https://github.com/import-linter/import-linter
+  rev: <import linter version>
+  hooks:
+  - id: import-linter
+    language: python
+```
+
+With `language: python`, `pre-commit` runs inside an isolated virtual environment that does not
+include your project's dependencies or an editable install of your package. Your `root_package`
+must still be importable from the current working directory (or added via
+`additional_dependencies`), so `language: system` is usually the better fit for `src/` layouts
+and `uv` or `poetry` projects.
