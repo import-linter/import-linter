@@ -241,7 +241,7 @@ class ImportExpressionField(Field):
         importer = importer.strip()
         imported = imported.strip()
 
-        if not (importer and imported):
+        if not (importer and imported) or "->" in imported:
             raise ValidationError('Must be in the form "package.importer -> package.imported".')
 
         return ImportExpression(

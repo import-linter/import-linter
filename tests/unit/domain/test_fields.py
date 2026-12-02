@@ -227,6 +227,14 @@ class TestModuleField(BaseFieldTest):
             ValidationError('Must be in the form "package.importer -> package.imported".'),
         ),
         (
+            "mypackage.foo -> mypackage.bar -> mypackage.baz",
+            ValidationError('Must be in the form "package.importer -> package.imported".'),
+        ),
+        (
+            "mypackage.foo -> mypackage.bar ->",
+            ValidationError('Must be in the form "package.importer -> package.imported".'),
+        ),
+        (
             "mypackage.foo.bar* -> mypackage.bar",
             ValidationError("A wildcard can only replace a whole module."),
         ),
