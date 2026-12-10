@@ -11,6 +11,8 @@ If not specified over the command line, Import Linter will look in the current d
 - `pyproject.toml` (TOML format)
 - `importlinter.toml` (TOML format)
 
+If more than one of these files contains Import Linter configuration, the first one in this list is used and the others are ignored.
+
 ## Top level configuration
 
 === "INI"
