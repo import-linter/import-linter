@@ -97,6 +97,11 @@ class TomlFileUserOptionReader(AbstractUserOptionReader):
             return None
 
         contracts = session_options.pop("contracts", [])
+        if not isinstance(contracts, list) or not all(isinstance(c, dict) for c in contracts):
+            raise InvalidUserOptions(
+                f"Invalid 'contracts' in '{config_filename}': expected an array of tables, "
+                "e.g. '[[tool.importlinter.contracts]]' (or '[[contracts]]' in a flat TOML config)."
+            )
 
         self._normalize_booleans(session_options)
         for contract in contracts:

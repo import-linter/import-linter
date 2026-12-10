@@ -420,3 +420,32 @@ def test_toml_reader_ignores_unrelated_toml_files(passed_filename):
     options = TomlFileUserOptionReader().read_options(config_filename=passed_filename)
 
     assert options is None
+
+
+@pytest.mark.parametrize(
+    "filename, contents",
+    (
+        (
+            "importlinter.toml",
+            'root_package = "mypackage"\n\n[contracts.one]\nname = "x"\ntype = "layers"\n',
+        ),
+        ("importlinter.toml", 'root_package = "mypackage"\ncontracts = ["one", "two"]\n'),
+        ("pyproject.toml", '[tool.importlinter.contracts.one]\nname = "x"\ntype = "layers"\n'),
+        ("pyproject.toml", '[tool.importlinter]\ncontracts = "one"\n'),
+    ),
+)
+def test_toml_reader_rejects_contracts_that_are_not_an_array_of_tables(filename, contents):
+    settings.configure(
+        FILE_SYSTEM=FakeFileSystem(
+            content_map={f"/path/to/folder/{filename}": contents},
+            working_directory="/path/to/folder",
+        )
+    )
+
+    with pytest.raises(
+        InvalidUserOptions,
+        match=r"Invalid 'contracts' in '/path/to/folder/"
+        + filename
+        + r"': expected an array of tables",
+    ):
+        TomlFileUserOptionReader().read_options()
