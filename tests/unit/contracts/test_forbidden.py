@@ -241,11 +241,11 @@ class TestForbiddenContract:
         "as_packages",
         (False, True),
     )
-    def test_ignore_imports_tolerates_duplicates(self, as_packages: bool):
+    def test_silenced_imports_tolerates_duplicates(self, as_packages: bool):
         graph = self._build_graph()
         contract = self._build_contract(
             forbidden_modules=("mypackage.blue", "mypackage.yellow"),
-            ignore_imports=(
+            silenced_imports=(
                 "mypackage.three -> mypackage.green",
                 "mypackage.utils -> mypackage.purple",
                 "mypackage.three -> mypackage.green",
@@ -556,7 +556,7 @@ class TestForbiddenContract:
             ),
         ],
     )
-    def test_ignore_imports_with_wildcards(
+    def test_silenced_imports_with_wildcards(
         self,
         as_packages: bool,
         forbidden_modules: tuple[str],
@@ -565,7 +565,7 @@ class TestForbiddenContract:
         graph = self._build_graph()
         contract = self._build_contract(
             forbidden_modules=forbidden_modules,
-            ignore_imports=("mypackage.*.alpha -> mypackage.*.beta",),
+            silenced_imports=("mypackage.*.alpha -> mypackage.*.beta",),
             as_packages=as_packages,
         )
 
@@ -575,11 +575,11 @@ class TestForbiddenContract:
         }
 
     @pytest.mark.parametrize("as_packages", (False, True))
-    def test_ignore_imports_with_recursive_wildcards(self, as_packages: bool):
+    def test_silenced_imports_with_recursive_wildcards(self, as_packages: bool):
         graph = self._build_graph()
         contract = self._build_contract(
             forbidden_modules=("mypackage.green",),
-            ignore_imports=(
+            silenced_imports=(
                 "mypackage.**.alpha -> mypackage.**.beta",
                 "mypackage.**.circle -> mypackage.**.sphere",
             ),
@@ -684,7 +684,7 @@ class TestForbiddenContract:
         "as_packages_string",
         ("False", "True"),
     )
-    def test_ignore_imports_adds_warnings(self, as_packages_string: str):
+    def test_silenced_imports_adds_warnings(self, as_packages_string: str):
         graph = self._build_graph()
         contract = ForbiddenContract(
             name="Forbid contract",
@@ -692,11 +692,11 @@ class TestForbiddenContract:
             contract_options={
                 "source_modules": ("mypackage.one", "mypackage.two", "mypackage.three"),
                 "forbidden_modules": "mypackage.purple",
-                "ignore_imports": [
+                "silenced_imports": [
                     "mypackage.one -> mypackage.two.nonexistent",
                     "mypackage.*.nonexistent -> mypackage.three",
                 ],
-                "unmatched_ignore_imports_alerting": "warn",
+                "unmatched_import_expression_alerting": "warn",
                 "as_packages": as_packages_string,
             },
         )
@@ -704,8 +704,8 @@ class TestForbiddenContract:
         contract_check = contract.check(graph=graph, verbose=False)
 
         assert set(contract_check.warnings) == {
-            "No matches for ignored import mypackage.one -> mypackage.two.nonexistent.",
-            "No matches for ignored import mypackage.*.nonexistent -> mypackage.three.",
+            "No matches for silenced import mypackage.one -> mypackage.two.nonexistent.",
+            "No matches for silenced import mypackage.*.nonexistent -> mypackage.three.",
         }
 
     @pytest.mark.parametrize(
@@ -813,7 +813,7 @@ class TestForbiddenContract:
     def _build_contract(
         self,
         forbidden_modules,
-        ignore_imports=None,
+        silenced_imports=None,
         include_external_packages=False,
         allow_indirect_imports=None,
         source_modules=None,
@@ -827,7 +827,7 @@ class TestForbiddenContract:
             "source_modules": source_modules
             or ("mypackage.one", "mypackage.two", "mypackage.three"),
             "forbidden_modules": forbidden_modules,
-            "ignore_imports": ignore_imports or [],
+            "silenced_imports": silenced_imports or [],
         }
 
         if allow_indirect_imports is not None:
@@ -1231,7 +1231,7 @@ class TestVerbosePrint:
                     "mypackage.yellow",
                     "mypackage.purple",
                 ),
-                "ignore_imports": [],
+                "silenced_imports": [],
                 "allow_indirect_imports": "false",
             },
         )

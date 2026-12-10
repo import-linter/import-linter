@@ -7,13 +7,17 @@ from collections.abc import Sequence
 import grimp
 
 from importlinter.application import contract_utils, output
-from importlinter.application.contract_utils import AlertLevel
 from importlinter.domain import fields
-from importlinter.domain.contract import Contract, ContractCheck, InvalidContractOptions
+from importlinter.domain.contract import ContractCheck, InvalidContractOptions
 from importlinter.domain.helpers import module_expressions_to_modules
 from importlinter.domain.imports import Module
 
-from ._common import DetailedChain, build_detailed_chain_from_route, render_chain_data
+from ._common import (
+    ContractWithAllowedAndSilencedImports,
+    DetailedChain,
+    build_detailed_chain_from_route,
+    render_chain_data,
+)
 
 
 _INDEPENDENT_LAYER_DELIMITER = "|"
@@ -118,7 +122,7 @@ class _LayerChainData(TypedDict):
 _UNKNOWN_LINE_NUMBER = -1
 
 
-class LayersContract(Contract):
+class LayersContract(ContractWithAllowedAndSilencedImports):
     """
     Defines a 'layered architecture' where there is a unidirectional dependency flow.
 
@@ -135,13 +139,8 @@ class LayersContract(Contract):
                               to its parent package. The order is from higher to lower level layers.
                               TODO docs.
         - containers:         A list of the parent Modules of the layers. (Optional.)
-        - ignore_imports:     A set of ImportExpressions. These imports will be ignored: if the
-                              import would cause a contract to be broken, adding it to the set will
-                              cause the contract be kept instead. (Optional.)
-        - unmatched_ignore_imports_alerting:
-                              Decides how to report when the expression in the `ignore_imports` set
-                              is not found in the graph. Valid values are "none", "warn", "error".
-                              (Optional, defaults to "error".)
+        - allowed_imports, silenced_imports, unmatched_import_expression_alerting:
+            See ContractWithAllowedAndSilencedImports.
         - exhaustive:         If True, check that the contract declares every possible layer in
                               its list of layers to check. (Optional, default False.)
         - exhaustive_ignores: A set of potential layers to ignore in exhaustiveness checks.
@@ -155,13 +154,12 @@ class LayersContract(Contract):
 
     layers = fields.ListField(subfield=LayerField())
     containers = fields.ListField(subfield=fields.ModuleExpressionField(), required=False)
-    ignore_imports = fields.SetField(subfield=fields.ImportExpressionField(), required=False)
-    unmatched_ignore_imports_alerting = fields.EnumField(AlertLevel, default=AlertLevel.ERROR)
     exhaustive = fields.BooleanField(default=False)
     exhaustive_ignores = fields.SetField(subfield=fields.StringField(), required=False)
     broken_contract_guidance = fields.TextField(required=False)
 
     def validate(self) -> None:
+        super().validate()
         seen_modules: set[str] = set()
         duplicated_modules: set[str] = set()
         for layer in cast(Sequence[Layer], self.layers):
@@ -193,11 +191,7 @@ class LayersContract(Contract):
             )
 
     def check(self, graph: grimp.ImportGraph, verbose: bool) -> ContractCheck:
-        import_removal = contract_utils.remove_ignored_imports_and_report(
-            graph=graph,
-            ignore_imports=self.ignore_imports,  # type: ignore
-            unmatched_alerting=self.unmatched_ignore_imports_alerting,  # type: ignore
-        )
+        import_removal = self.remove_imports(graph)
         self.all_module_tails = self._get_all_module_tails_from_layers(self.layers)  # type: ignore
 
         containers = set()
@@ -221,7 +215,7 @@ class LayersContract(Contract):
         return ContractCheck(
             kept=not (dependencies or undeclared_modules),
             warnings=list(import_removal.warnings),
-            ignored_import_count=import_removal.ignored_import_count,
+            silenced_import_count=import_removal.silenced_import_count,
             metadata={
                 "invalid_dependencies": invalid_chains,
                 "undeclared_modules": undeclared_modules,

@@ -2,14 +2,14 @@ from dataclasses import dataclass
 
 import grimp
 
-from importlinter import Contract, ContractCheck, fields, output
+from importlinter import ContractCheck, fields, output
 from importlinter.application import contract_utils
 from importlinter.domain import helpers, imports
 
-from ._common import Link
+from ._common import ContractWithAllowedAndSilencedImports, Link
 
 
-class ProtectedContract(Contract):
+class ProtectedContract(ContractWithAllowedAndSilencedImports):
     """
     Protected contracts check that one set of modules is only directly imported by another set of
     modules.
@@ -20,12 +20,8 @@ class ProtectedContract(Contract):
                                 importers. If `as_packages` is True, descendants of a protected
                                 module are also allowed to import each other.
         - allowed_importers:    The only modules allowed to import the protected modules.
-        - ignore_imports:       A set of ImportExpressions. These imports will be ignored if the
-                                import would cause a contract to be broken, adding it to the set
-                                will cause the contract be kept instead. (Optional.)
-        - unmatched_ignore_imports_alerting: Decides how to report when the expression in the
-                                `ignore_imports` set is not found in the graph. Valid values are
-                                "none", "warn", "error". Default value is "error".
+        - allowed_imports, silenced_imports, unmatched_import_expression_alerting:
+            See ContractWithAllowedAndSilencedImports.
         - as_packages:          Whether to treat the protected and allowed modules as packages. If
                                 False, each of the modules passed in will be treated as a module
                                 rather than a package. Default behaviour is True (treat modules as
@@ -40,21 +36,12 @@ class ProtectedContract(Contract):
     protected_modules = fields.ListField(subfield=fields.ModuleExpressionField())
     allowed_importers = fields.ListField(subfield=fields.ModuleExpressionField())
 
-    ignore_imports = fields.SetField(subfield=fields.ImportExpressionField(), required=False)
-    unmatched_ignore_imports_alerting = fields.EnumField(
-        contract_utils.AlertLevel, default=contract_utils.AlertLevel.ERROR
-    )
-
     as_packages = fields.BooleanField(required=False, default=True)
 
     broken_contract_guidance = fields.TextField(required=False)
 
     def check(self, graph: grimp.ImportGraph, verbose: bool) -> ContractCheck:
-        import_removal = contract_utils.remove_ignored_imports_and_report(
-            graph=graph,
-            ignore_imports=self.ignore_imports,  # type: ignore
-            unmatched_alerting=self.unmatched_ignore_imports_alerting,  # type: ignore
-        )
+        import_removal = self.remove_imports(graph)
 
         allowed_modules = {
             module.name
@@ -138,7 +125,7 @@ class ProtectedContract(Contract):
         return ContractCheck(
             kept=not bool(illegal_imports_metadata),
             warnings=list(import_removal.warnings),
-            ignored_import_count=import_removal.ignored_import_count,
+            silenced_import_count=import_removal.silenced_import_count,
             metadata={"illegal_imports": illegal_imports_metadata},
         )
 

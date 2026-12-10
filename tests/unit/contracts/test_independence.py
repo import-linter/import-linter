@@ -449,7 +449,7 @@ class TestIndependenceContract:
 
 
 @pytest.mark.parametrize(
-    "ignore_imports, is_kept",
+    "silenced_imports, is_kept",
     (
         (["mypackage.a -> mypackage.irrelevant"], False),
         (["mypackage.a -> mypackage.indirect"], True),
@@ -463,7 +463,7 @@ class TestIndependenceContract:
         (["mypackage.** -> mypackage.b"], True),
     ),
 )
-def test_ignore_imports(ignore_imports, is_kept):
+def test_silenced_imports(silenced_imports, is_kept):
     graph = ImportGraph()
     graph.add_module("mypackage")
     graph.add_import(
@@ -489,7 +489,7 @@ def test_ignore_imports(ignore_imports, is_kept):
         session_options={"root_packages": ["mypackage"]},
         contract_options={
             "modules": ("mypackage.a", "mypackage.b"),
-            "ignore_imports": ignore_imports,
+            "silenced_imports": silenced_imports,
         },
     )
 
@@ -498,7 +498,7 @@ def test_ignore_imports(ignore_imports, is_kept):
     assert is_kept == contract_check.kept
 
 
-def test_ignore_imports_adds_warnings():
+def test_silenced_imports_adds_warnings():
     graph = ImportGraph()
     graph.add_module("mypackage")
     graph.add_import(
@@ -512,19 +512,19 @@ def test_ignore_imports_adds_warnings():
         session_options={"root_packages": ["mypackage"]},
         contract_options={
             "modules": ("mypackage.green", "mypackage.blue"),
-            "ignore_imports": [
+            "silenced_imports": [
                 "mypackage.green.* -> mypackage.blue",
                 "mypackage.nonexistent -> mypackage.blue",
             ],
-            "unmatched_ignore_imports_alerting": "warn",
+            "unmatched_import_expression_alerting": "warn",
         },
     )
 
     contract_check = contract.check(graph=graph, verbose=False)
 
     assert set(contract_check.warnings) == {
-        "No matches for ignored import mypackage.green.* -> mypackage.blue.",
-        "No matches for ignored import mypackage.nonexistent -> mypackage.blue.",
+        "No matches for silenced import mypackage.green.* -> mypackage.blue.",
+        "No matches for silenced import mypackage.nonexistent -> mypackage.blue.",
     }
 
 
@@ -746,7 +746,7 @@ def test_missing_module():
         contract.check(graph=graph, verbose=False)
 
 
-def test_ignore_imports_tolerates_duplicates():
+def test_silenced_imports_tolerates_duplicates():
     graph = ImportGraph()
     graph.add_module("mypackage")
     graph.add_import(
@@ -760,7 +760,7 @@ def test_ignore_imports_tolerates_duplicates():
         session_options={"root_packages": ["mypackage"]},
         contract_options={
             "modules": ("mypackage.a", "mypackage.b"),
-            "ignore_imports": [
+            "silenced_imports": [
                 "mypackage.a -> mypackage.b",
                 "mypackage.a -> mypackage.c",
                 "mypackage.a -> mypackage.b",
