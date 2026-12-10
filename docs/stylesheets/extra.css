@@ -20,7 +20,9 @@
     transition: border .25s, box-shadow .25s;
  }
 
-.md-typeset table:not([class]) td code,
+/* Keep option names on one line, but let code in descriptions wrap, so that long
+   expressions don't make tables scroll horizontally. */
+.md-typeset table:not([class]) td:first-child code,
 .md-typeset table:not([class]) th code {
   white-space: nowrap;
 }

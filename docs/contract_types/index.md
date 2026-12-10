@@ -69,18 +69,69 @@ If none of the built in contract types meets your needs, you can define a custom
 
 ## Options used by multiple contracts
 
-- `ignore_imports`: Optional list of imports, each in the form `mypackage.foo.importer -> mypackage.bar.imported`.
-  These imports will be ignored: if the import would cause a contract to be broken, adding it to the list will cause the
-  contract to be kept instead. Supports [wildcards](index.md#wildcards).
+<table>
+  <thead>
+    <tr>
+      <th>Option</th>
+      <th>Required?</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>allowed_imports</code></td>
+      <td>No</td>
+      <td>A list of imports that are part of the intended design, each in the form
+      <code>mypackage.foo.importer -> mypackage.bar.imported</code>. If an allowed import would cause a contract to be
+      broken, the contract is kept instead.
+    <br><br>
+    Supports <a href="#wildcards">wildcards</a>.</td>
+    </tr>
+    <tr>
+      <td><code>silenced_imports</code></td>
+      <td>No</td>
+      <td>A list of imports that break the contract, but which you are choosing to tolerate for now - in other words,
+      technical debt. They are in the same form as <code>allowed_imports</code>, and have the same effect on whether a
+      contract is kept, but the number of silenced imports is reported alongside each contract, e.g.
+      <code>My contract KEPT (3 silenced imports)</code>.
+<br><br>
+        Supports <a href="#wildcards">wildcards</a>.
+        <br><br>
+        In Import Linter 2.17 and below, this was called <code>ignore_imports</code>. That option still exists, but
+        <a href="../deprecation_of_ignore_imports.md">it's deprecated</a>.
+        </td>
+    </tr>
+    <tr>
+      <td><code>unmatched_import_expression_alerting</code></td>
+      <td>No</td>
+      <td>The alerting level for handling expressions supplied in <code>allowed_imports</code> or
+      <code>silenced_imports</code> that do not match any imports in the graph. Choices are:
+      <ul>
+        <li><code>error</code>: Error if there are any unmatched expressions (default).</li>
+        <li><code>warn</code>: Print a warning for each unmatched expression.</li>
+        <li><code>none</code>: Do not alert.</li>
+      </ul></td>
+    </tr>
+    <tr>
+      <td><code>broken_contract_guidance</code></td>
+      <td>No</td>
+      <td>A message for Import Linter to display when the contract is broken, below the built-in message. See the
+      example below.</td>
+    </tr>
+    <tr>
+      <td><code>ignore_imports</code></td>
+      <td>No</td>
+      <td>Deprecated: use <code>silenced_imports</code> or <code>allowed_imports</code> instead. See <a href="../deprecation_of_ignore_imports.md">Deprecation of `ignore_imports`</a>.</td>
+    </tr>
+    <tr>
+      <td><code>unmatched_ignore_imports_alerting</code></td>
+      <td>No</td>
+      <td>Deprecated: use <code>unmatched_import_expression_alerting</code> instead. See <a href="../deprecation_of_ignore_imports.md">Deprecation of `ignore_imports`</a>.</td>
+    </tr>
+  </tbody>
+</table>
 
-- `unmatched_ignore_imports_alerting`: The alerting level for handling expressions supplied in `ignore_imports`
-  that do not match any imports in the graph. Choices are:
-
-    - `error`: Error if there are any unmatched expressions (default).
-    - `warn`: Print a warning for each unmatched expression.
-    - `none`: Do not alert.
-
-- `broken_contract_guidance`: A message for Import Linter to display when the contract is broken, below the built-in message. (Optional.) 
+### Example of broken contract guidance
 
 === "INI"
     ```ini

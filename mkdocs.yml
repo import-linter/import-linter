@@ -60,6 +60,7 @@ nav:
       - api.md
       - custom_contract_types.md
       - caching.md
+      - deprecation_of_ignore_imports.md
    - Get involved:
       - contributing.md
       - authors.md

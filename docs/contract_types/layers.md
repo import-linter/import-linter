@@ -47,21 +47,6 @@ way around.
     Supports <a href="index.md#wildcards">wildcards</a>.</td>
     </tr>
     <tr>
-      <td><code>ignore_imports</code></td>
-      <td>No</td>
-      <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
-    </tr>
-    <tr>
-      <td><code>unmatched_ignore_imports_alerting</code></td>
-      <td>No</td>
-      <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
-    </tr>
-    <tr>
-      <td><code>broken_contract_guidance</code></td>
-      <td>No</td>
-      <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
-    </tr>
-    <tr>
       <td><code>exhaustive</code></td>
       <td>No</td>
       <td>If <code>true</code>, check that the contract declares every possible layer in its list of layers to check.
@@ -71,6 +56,36 @@ way around.
       <td><code>exhaustive_ignores</code></td>
       <td>No</td>
       <td>A list of layers to ignore in exhaustiveness checks.</td>
+    </tr>
+    <tr>
+      <td><code>allowed_imports</code></td>
+      <td>No</td>
+      <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
+    </tr>
+    <tr>
+      <td><code>silenced_imports</code></td>
+      <td>No</td>
+      <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
+    </tr>
+    <tr>
+      <td><code>unmatched_import_expression_alerting</code></td>
+      <td>No</td>
+      <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
+    </tr>
+    <tr>
+      <td><code>broken_contract_guidance</code></td>
+      <td>No</td>
+      <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
+    </tr>
+    <tr>
+      <td><code>ignore_imports</code></td>
+      <td>No</td>
+      <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>. (Deprecated.)</td>
+    </tr>
+    <tr>
+      <td><code>unmatched_ignore_imports_alerting</code></td>
+      <td>No</td>
+      <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>. (Deprecated.)</td>
     </tr>
   </tbody>
 </table>

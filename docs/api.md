@@ -36,7 +36,7 @@ If no filename is supplied, look in the default location (see [Configure](get_st
 
 This function is designed for use by external projects wishing to
 analyse the contracts themselves, e.g. to track the number of
-ignored imports.
+silenced imports.
 
 **Parameters:**
 
