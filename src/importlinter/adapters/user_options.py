@@ -85,7 +85,6 @@ class TomlFileUserOptionReader(AbstractUserOptionReader):
 
     potential_config_filenames = [
         "pyproject.toml",
-        ".importlinter.toml",
         "importlinter.toml",
     ]
 

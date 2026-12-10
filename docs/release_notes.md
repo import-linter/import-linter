@@ -4,7 +4,7 @@
 
 * Reject import expressions containing more than one `->`, rather than silently accepting them as an expression that never matches.
 * Read INI configuration files (`setup.cfg`, `.importlinter`) as UTF-8 and report unreadable configuration files with a clear error message.
-* Add support for `.importlinter.toml` and `importlinter.toml` configuration files.
+* Add support for `importlinter.toml` configuration files.
 
 ## 2.17 (2026-11-18)
 

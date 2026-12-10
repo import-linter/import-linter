@@ -104,10 +104,9 @@ def test_read_config(config_directory, config_file, expected):
     assert result == expected
 
 
-@pytest.mark.parametrize("filename", (".importlinter.toml", "importlinter.toml"))
-def test_read_config_default_toml_filenames(tmp_path, monkeypatch, filename):
+def test_read_config_default_toml_filename(tmp_path, monkeypatch):
     (tmp_path / "pyproject.toml").write_text('[project]\nname = "testpackage"\n', encoding="utf-8")
-    (tmp_path / filename).write_text(
+    (tmp_path / "importlinter.toml").write_text(
         'root_package = "testpackage"\n\n'
         "[[contracts]]\n"
         'id = "test-independence"\n'

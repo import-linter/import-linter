@@ -246,7 +246,6 @@ def test_reader_wraps_unicode_decode_error(monkeypatch, reader_class, filename):
         reader_class().read_options()
 
 
-@pytest.mark.parametrize("filename", (".importlinter.toml", "importlinter.toml"))
 @pytest.mark.parametrize(
     "contents, expected_options",
     (
@@ -324,10 +323,10 @@ def test_reader_wraps_unicode_decode_error(monkeypatch, reader_class, filename):
         ),
     ),
 )
-def test_dedicated_toml_file_reader(filename, contents, expected_options):
+def test_dedicated_toml_file_reader(contents, expected_options):
     settings.configure(
         FILE_SYSTEM=FakeFileSystem(
-            content_map={f"/path/to/folder/{filename}": contents},
+            content_map={"/path/to/folder/importlinter.toml": contents},
             working_directory="/path/to/folder",
         )
     )
@@ -336,8 +335,7 @@ def test_dedicated_toml_file_reader(filename, contents, expected_options):
     assert expected_options == options
 
 
-@pytest.mark.parametrize("filename", (".importlinter.toml", "importlinter.toml"))
-def test_toml_reader_falls_back_from_pyproject_without_importlinter_section(filename):
+def test_toml_reader_falls_back_from_pyproject_without_importlinter_section():
     settings.configure(
         FILE_SYSTEM=FakeFileSystem(
             content_map={
@@ -345,7 +343,7 @@ def test_toml_reader_falls_back_from_pyproject_without_importlinter_section(file
                     [project]
                     name = "mypackage"
                 """,
-                f"/path/to/folder/{filename}": """
+                "/path/to/folder/importlinter.toml": """
                     root_package = "mypackage"
                 """,
             },
