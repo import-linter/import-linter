@@ -197,12 +197,27 @@ class ContractCheck:
         kept: bool,
         metadata: dict[str, Any] | None = None,
         warnings: list[str] | None = None,
+        silenced_import_count: int = 0,
         ignored_import_count: int = 0,
     ) -> None:
+        """
+        Args:
+            ...
+            silenced_import_count: The number of imports that would have broken the contract,
+                                   but were silenced.
+            ignored_import_count:  Deprecated alias for silenced_import_count.
+        """
         self.kept = kept
         self.metadata = metadata or {}
         self.warnings = warnings or []
-        self.ignored_import_count = ignored_import_count
+        self.silenced_import_count = silenced_import_count or ignored_import_count
+
+    @property
+    def ignored_import_count(self) -> int:
+        """
+        Deprecated alias for silenced_import_count.
+        """
+        return self.silenced_import_count
 
 
 class NoSuchContractType(Exception):

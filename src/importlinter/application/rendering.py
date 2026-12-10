@@ -110,7 +110,7 @@ def render_contract_result_line(
     result_text = "KEPT" if contract_check.kept else "BROKEN"
     warnings_count = len(contract_check.warnings)
     result_suffix_text = _build_result_suffix_text(
-        ignored_import_count=contract_check.ignored_import_count,
+        silenced_import_count=contract_check.silenced_import_count,
         warnings_count=warnings_count,
     )
     color_key = output.SUCCESS if contract_check.kept else output.ERROR
@@ -142,20 +142,20 @@ def _render_could_not_run(report: Report) -> None:
             output.print_error(f"{field_name}: {message}", bold=False)
 
 
-def _build_result_suffix_text(ignored_import_count: int, warnings_count: int) -> str:
+def _build_result_suffix_text(silenced_import_count: int, warnings_count: int) -> str:
     """
     Build the "(...)" suffix that follows a contract's KEPT/BROKEN result, combining the
-    ignored imports count and the warnings count into a single clause, e.g.:
+    silenced imports count and the warnings count into a single clause, e.g.:
 
         My contract KEPT
-        My contract KEPT (19 ignored imports)
+        My contract KEPT (19 silenced imports)
         My contract KEPT (1 warning)
-        My contract KEPT (19 ignored imports, 1 warning)
+        My contract KEPT (19 silenced imports, 1 warning)
     """
     parts = []
-    if ignored_import_count:
-        noun = "import" if ignored_import_count == 1 else "imports"
-        parts.append(f"{ignored_import_count} ignored {noun}")
+    if silenced_import_count:
+        noun = "import" if silenced_import_count == 1 else "imports"
+        parts.append(f"{silenced_import_count} silenced {noun}")
     if warnings_count:
         noun = "warning" if warnings_count == 1 else "warnings"
         parts.append(f"{warnings_count} {noun}")
