@@ -537,13 +537,15 @@ class TestCheckContractsAndPrintReport:
             result = lint_imports()
 
         assert result == FAILURE
-        assert capture.get() == dedent(
+        # The console wraps the message to the terminal width, so compare ignoring line breaks.
+        assert _collapse_whitespace(capture.get()) == _collapse_whitespace(
             f"""\
             {INDENTED_LOGO}
             No contracts found in the configuration.
 
-            Each contract goes in an 'importlinter:contract:<name>' section (INI files)
-            or a 'tool.importlinter.contracts' array of tables (TOML files).
+            Each contract goes in an 'importlinter:contract:<name>' section (INI files) or a
+            'tool.importlinter.contracts' array of tables (TOML files). In TOML files other
+            than pyproject.toml, a top-level 'contracts' array of tables also works.
             """
         )
         # Fail before building the graph: there is nothing to check it against.
@@ -1434,6 +1436,10 @@ class TestMultipleConfigFiles:
             DEFAULT_CACHE_DIR=SOME_CACHE_DIR,
         )
         return builder
+
+
+def _collapse_whitespace(text: str) -> str:
+    return " ".join(text.split())
 
 
 def create_report_from_files(*filenames: str):

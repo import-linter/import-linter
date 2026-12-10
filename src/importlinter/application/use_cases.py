@@ -462,8 +462,10 @@ def _validate_contracts_present(config_source: ConfigSource) -> None:
         )
         raise InvalidUserOptions(
             f"No contracts found in {location}.\n\n"
-            "Each contract goes in an 'importlinter:contract:<name>' section (INI files)\n"
-            "or a 'tool.importlinter.contracts' array of tables (TOML files)."
+            "Each contract goes in an 'importlinter:contract:<name>' section (INI files) "
+            "or a 'tool.importlinter.contracts' array of tables (TOML files). "
+            "In TOML files other than pyproject.toml, a top-level 'contracts' array of "
+            "tables also works."
         )
 
 
