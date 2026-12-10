@@ -112,7 +112,11 @@ class TomlFileUserOptionReader(AbstractUserOptionReader):
             return importlinter_data if isinstance(importlinter_data, dict) else {}
         if Path(config_filename).name == "pyproject.toml":
             return {}
-        return data
+        # Treat the file as flat config only if it looks like Import Linter configuration, so
+        # that unrelated TOML files get the usual "Could not read any configuration" error.
+        if "root_package" in data or "root_packages" in data:
+            return data
+        return {}
 
     def _normalize_booleans(self, data: dict) -> None:
         for key, value in data.items():

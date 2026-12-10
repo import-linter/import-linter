@@ -258,6 +258,7 @@ def test_reader_wraps_unicode_decode_error(monkeypatch, reader_class, filename):
         ),
         (
             """
+            root_package = "mypackage"
             foo = "hello"
             include_external_packages = true
             exclude_type_checking_imports = false
@@ -280,6 +281,7 @@ def test_reader_wraps_unicode_decode_error(monkeypatch, reader_class, filename):
             """,
             UserOptions(
                 session_options={
+                    "root_package": "mypackage",
                     "foo": "hello",
                     "include_external_packages": "True",
                     "exclude_type_checking_imports": "False",
@@ -359,23 +361,23 @@ def test_toml_reader_falls_back_from_pyproject_without_importlinter_section():
 
 
 @pytest.mark.parametrize(
-    "passed_filename, expected_foo_value",
+    "passed_filename, expected_root_package",
     (
         ("flat.toml", "blue"),
         ("nested.toml", "purple"),
         ("nonexistent.toml", FileNotFoundError()),
     ),
 )
-def test_toml_reader_respects_passed_filename(passed_filename, expected_foo_value):
+def test_toml_reader_respects_passed_filename(passed_filename, expected_root_package):
     settings.configure(
         FILE_SYSTEM=FakeFileSystem(
             content_map={
                 "/path/to/folder/flat.toml": """
-                    foo = "blue"
+                    root_package = "blue"
                 """,
                 "/path/to/folder/nested.toml": """
                     [tool.importlinter]
-                    foo = "purple"
+                    root_package = "purple"
                 """,
             },
             working_directory="/path/to/folder",
@@ -383,14 +385,38 @@ def test_toml_reader_respects_passed_filename(passed_filename, expected_foo_valu
     )
     reader = TomlFileUserOptionReader()
 
-    if isinstance(expected_foo_value, Exception):
+    if isinstance(expected_root_package, Exception):
         with pytest.raises(
-            expected_foo_value.__class__, match=f"Could not find {passed_filename}."
+            expected_root_package.__class__, match=f"Could not find {passed_filename}."
         ):
             reader.read_options(config_filename=passed_filename)
     else:
         options = reader.read_options(config_filename=passed_filename)
         assert options == UserOptions(
-            session_options={"foo": expected_foo_value},
+            session_options={"root_package": expected_root_package},
             contracts_options=[],
         )
+
+
+@pytest.mark.parametrize(
+    "passed_filename", ("pyproject.ci.toml", "other.toml", "PyProject.toml", "pyproject.toml")
+)
+def test_toml_reader_ignores_unrelated_toml_files(passed_filename):
+    settings.configure(
+        FILE_SYSTEM=FakeFileSystem(
+            content_map={
+                f"/path/to/folder/{passed_filename}": """
+                    [project]
+                    name = "mypackage"
+
+                    [tool.ruff]
+                    line-length = 100
+                """,
+            },
+            working_directory="/path/to/folder",
+        )
+    )
+
+    options = TomlFileUserOptionReader().read_options(config_filename=passed_filename)
+
+    assert options is None
