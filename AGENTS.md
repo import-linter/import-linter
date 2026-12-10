@@ -46,13 +46,13 @@ runs both nox sessions with the right dependencies installed (`uv run pytest -m 
 not work, as the `ui` extra is still installed). When adding tests that only make sense without the `ui` extra,
 mark them `@pytest.mark.no_ui_deps_installed`.
 
-The project lints its own architecture: `lint-imports` runs against `.importlinter` in this repo,
+The project lints its own architecture: `lint-imports` runs against `importlinter.toml` in this repo,
 and `just lint` will fail if a change introduces a disallowed import.
 
 ## Architecture
 
 The codebase follows a ports-and-adapters (hexagonal) style, and this layering is itself enforced
-by `.importlinter`'s `layers` contract on the `importlinter` package, from lowest to highest:
+by `importlinter.toml`'s `layers` contract on the `importlinter` package, from lowest to highest:
 
 ```
 domain -> application -> adapters -> configuration -> contracts -> api -> ui -> cli

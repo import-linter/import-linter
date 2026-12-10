@@ -1,0 +1,22 @@
+root_package = "importlinter"
+
+[[contracts]]
+name = "Layered architecture"
+type = "layers"
+containers = ["importlinter"]
+layers = [
+    "cli",
+    "ui",
+    "api",
+    "contracts",
+    "configuration",
+    "adapters",
+    "application",
+    "domain",
+]
+exhaustive = true
+
+[[contracts]]
+name = "All packages are acyclic"
+type = "acyclic_siblings"
+ancestors = ["importlinter"]
