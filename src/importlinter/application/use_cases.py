@@ -545,6 +545,7 @@ def _check_contracts(
                     copy_of_graph = deepcopy(graph)
                     check = contract.check(copy_of_graph, verbose=verbose)
                 duration_ms = timer.duration_in_ms
+                check.warnings = [*contract.deprecation_warnings, *check.warnings]
                 report.add_contract_check(contract, check, duration=duration_ms)
                 if verbose:
                     rendering.render_contract_result_line(contract, check, duration=duration_ms)

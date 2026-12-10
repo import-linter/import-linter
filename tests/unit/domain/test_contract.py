@@ -4,6 +4,7 @@ from importlinter.domain import fields
 from importlinter.domain.contract import (
     Contract,
     ContractRegistry,
+    DeprecatedOption,
     InvalidContractOptions,
     NoSuchContractType,
 )
@@ -132,6 +133,87 @@ def test_inherited_fields_are_populated():
 
     assert contract.foo == "hello"
     assert contract.bar == "x"
+
+
+class ContractWithDeprecatedOptions(Contract):
+    new_foo = MyField(required=False)
+    new_bar = MyField(required=False)
+
+    deprecated_options = {
+        "old_foo": DeprecatedOption(replacement="new_foo"),
+        "old_bar": DeprecatedOption(replacement="new_bar", guidance="Some guidance."),
+    }
+
+    def check(self, *args, **kwargs):
+        raise NotImplementedError
+
+    def render_broken_contract(self, *args, **kwargs):
+        raise NotImplementedError
+
+
+class TestDeprecatedOptions:
+    def test_new_names_do_not_warn(self):
+        contract = ContractWithDeprecatedOptions(
+            name="My contract",
+            session_options={},
+            contract_options={"new_foo": "foo value", "new_bar": "bar value"},
+        )
+
+        assert contract.new_foo == "foo value"
+        assert contract.new_bar == "bar value"
+        assert contract.deprecation_warnings == []
+
+    def test_deprecated_names_populate_replacement_fields_and_warn(self):
+        contract = ContractWithDeprecatedOptions(
+            name="My contract",
+            session_options={},
+            contract_options={"old_foo": "foo value", "old_bar": "bar value"},
+        )
+
+        assert contract.new_foo == "foo value"
+        assert contract.new_bar == "bar value"
+        assert contract.deprecation_warnings == [
+            "The 'old_foo' option is deprecated. Use 'new_foo' instead.",
+            "The 'old_bar' option is deprecated. Use 'new_bar' instead. Some guidance.",
+        ]
+
+    def test_deprecated_name_is_not_stored_as_attribute(self):
+        contract = ContractWithDeprecatedOptions(
+            name="My contract", session_options={}, contract_options={"old_foo": "foo value"}
+        )
+
+        assert not hasattr(contract, "old_foo")
+
+    def test_deprecated_name_alongside_replacement_is_an_error(self):
+        with pytest.raises(InvalidContractOptions) as exc_info:
+            ContractWithDeprecatedOptions(
+                name="My contract",
+                session_options={},
+                contract_options={"old_foo": "a", "new_foo": "b"},
+            )
+
+        assert exc_info.value.errors == {
+            "old_foo": "'old_foo' is deprecated and cannot be used together with 'new_foo'."
+        }
+
+    def test_invalid_value_for_deprecated_name_is_reported_against_replacement(self):
+        with pytest.raises(InvalidContractOptions) as exc_info:
+            ContractWithDeprecatedOptions(
+                name="My contract",
+                session_options={},
+                contract_options={"old_foo": "something invalid"},
+            )
+
+        assert exc_info.value.errors == {"new_foo": '"something invalid" is not a valid value.'}
+
+    @pytest.mark.parametrize("typo", ["new_fooo", "old_fooo"])
+    def test_typo_suggests_current_name_not_deprecated_name(self, typo):
+        with pytest.raises(InvalidContractOptions) as exc_info:
+            ContractWithDeprecatedOptions(
+                name="My contract", session_options={}, contract_options={typo: "a"}
+            )
+
+        assert exc_info.value.errors == {typo: "Unrecognized option. Did you mean 'new_foo'?"}
 
 
 class TestContractRegistry:
