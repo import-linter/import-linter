@@ -11,6 +11,8 @@ checked, not their descendants.
 
 External packages may also be forbidden.  (Be sure to [configure Import Linter to include external packages](../get_started/configure.md#top-level-configuration)).
 
+There are special rules that apply [when source and forbidden packages overlap](#overlapping-packages).
+
 ### Configuration options
 
 <table>
@@ -71,6 +73,7 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
 
 ### Example contracts
 
+Here's a relatively simple contract that includes multiple source and forbidden modules:
 
 === "INI"
 
@@ -91,51 +94,10 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
     ignore_imports =
       foo.one.green -> foo.utils
       foo.two -> foo.four
-
-    [importlinter:contract:forbidden-siblings]
-    # This contract prevents foo.one from importing
-    # anything from its siblings.
-    name = Forbidden siblings contract
-    type = forbidden
-    source_modules =
-      foo.one
-    forbidden_modules =
-      foo.*
-
-    [importlinter:contract:forbidden-descendants]
-    # This contract prevents foo.one from importing
-    # anything from its descendants.
-    name = Forbidden descendants contract
-    type = forbidden
-    source_modules =
-      foo.one
-    forbidden_modules =
-      foo.one.**
-    # as_packages must be false so that only foo.one itself is forbidden from importing its
-    # descendants. Descendants of foo.one may still import each other.
-    as_packages = false
-    ```
-
-    ```ini
-    [importlinter]
-    root_package = foo
-    include_external_packages = True
-    
-    [importlinter:contract:my-forbidden-contract]
-    name = My forbidden contract (internal and external packages)
-    type = forbidden
-    source_modules =
-      foo.one
-      foo.two
-    forbidden_modules =
-      foo.three
-      django
-      requests
-    ignore_imports =
-      foo.one.green -> sqlalchemy
     ```
 
 === "pyproject.toml"
+
     ```toml
     [tool.importlinter]
     root_package = "foo"
@@ -156,36 +118,59 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
         "foo.one.green -> foo.utils",
         "foo.two -> foo.four",
     ]
-    
-    [[tool.importlinter.contracts]]
-    # This contract prevents foo.one from importing
-    # anything from its siblings.
-    name = "Forbidden siblings contract"
-    type = "forbidden"
-    source_modules = [
-      "foo.one",
-    ]
-    forbidden_modules = [
-      "foo.*",
-    ]
-
-    [[tool.importlinter.contracts]]
-    # This contract prevents foo.one from importing
-    # anything from its descendants.
-    name = "Forbidden descendants contract"
-    type = "forbidden"
-    source_modules = [
-      "foo.one",
-    ]
-    forbidden_modules = [
-      "foo.one.**",
-    ]
-    # as_packages must be false so that only foo.one itself is forbidden from importing its
-    # descendants. Descendants of foo.one may still import each other.
-    as_packages = false
     ```
 
+=== "importlinter.toml"
+
     ```toml
+    root_package = "foo"
+
+    [[contracts]]
+    name = "My forbidden contract (internal packages only)"
+    type = "forbidden"
+    source_modules = [
+        "foo.one",
+        "foo.two",
+        "foo.three.blue",
+    ]
+    forbidden_modules = [
+        "foo.four",
+        "foo.five.green",
+    ]
+    ignore_imports = [
+        "foo.one.green -> foo.utils",
+        "foo.two -> foo.four",
+    ]
+    ```
+
+#### Forbidding imports of external packages
+
+As long as `include_external_packages` is true, you can forbid imports of external packages too.
+
+=== "INI"
+
+    ```ini hl_lines="3 13 14"
+    [importlinter]
+    root_package = foo
+    include_external_packages = true
+    
+    [importlinter:contract:my-forbidden-contract]
+    name = My forbidden contract (internal and external packages)
+    type = forbidden
+    source_modules =
+      foo.one
+      foo.two
+    forbidden_modules =
+      foo.three
+      django
+      requests
+    ignore_imports =
+      foo.one.green -> sqlalchemy
+    ```
+
+=== "pyproject.toml"
+
+    ```toml hl_lines="3 14 15"
     [tool.importlinter]
     root_package = "foo"
     include_external_packages = true
@@ -208,55 +193,8 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
     ```
 
 === "importlinter.toml"
-    ```toml
-    root_package = "foo"
 
-    [[contracts]]
-    name = "My forbidden contract (internal packages only)"
-    type = "forbidden"
-    source_modules = [
-        "foo.one",
-        "foo.two",
-        "foo.three.blue",
-    ]
-    forbidden_modules = [
-        "foo.four",
-        "foo.five.green",
-    ]
-    ignore_imports = [
-        "foo.one.green -> foo.utils",
-        "foo.two -> foo.four",
-    ]
-    
-    [[contracts]]
-    # This contract prevents foo.one from importing
-    # anything from its siblings.
-    name = "Forbidden siblings contract"
-    type = "forbidden"
-    source_modules = [
-      "foo.one",
-    ]
-    forbidden_modules = [
-      "foo.*",
-    ]
-
-    [[contracts]]
-    # This contract prevents foo.one from importing
-    # anything from its descendants.
-    name = "Forbidden descendants contract"
-    type = "forbidden"
-    source_modules = [
-      "foo.one",
-    ]
-    forbidden_modules = [
-      "foo.one.**",
-    ]
-    # as_packages must be false so that only foo.one itself is forbidden from importing its
-    # descendants. Descendants of foo.one may still import each other.
-    as_packages = false
-    ```
-
-    ```toml
+    ```toml hl_lines="2 13 14"
     root_package = "foo"
     include_external_packages = true
 
@@ -277,35 +215,301 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
     ]
     ```
 
-## Overlapping modules
+#### Packages that overlap
 
-With `as_packages = True` source and forbidden modules *overlap* when one is a package containing the other
-(for example `foo` and `foo.one`).
+You can specify `source_modules` that contain `forbidden_modules`, and vice versa.
+These are subject to special rules relating to [overlapping packages](#overlapping-packages).
 
-Each (source module, forbidden module) pair is checked separately.
-Where they overlap, **imports within the overlap are allowed**.
-Imports between the overlap and the rest of the outer package are still forbidden.
+This contract prevents imports of `foo.one` from anywhere within `foo`, except `foo.one`:
 
-| Source module | Forbidden module | Overlap | Import | Result |
-| --- | --- | --- | --- | --- |
-| `foo` | `foo.one` | `foo.one` | `foo.one.green -> foo.one.blue` | Allowed: within the overlap. |
-| `foo` | `foo.one` | `foo.one` | `foo.two -> foo.one.blue` | **Forbidden**: from outside the overlap. |
-| `foo.one` | `foo` | `foo.one` | `foo.one.green -> foo.one.blue` | Allowed: within the overlap. |
-| `foo.one` | `foo` | `foo.one` | `foo.one.blue -> foo.two` | **Forbidden**: to outside the overlap. |
+=== "INI"
 
-### Wildcards
+    ```ini
+    [importlinter:contract:overlapping-contract]
+    name = Overlapping contract
+    type = forbidden
+    source_modules =
+        foo
+    forbidden_modules =
+        foo.one
+    ```
 
-A wildcard is shorthand for listing the modules it matches: the contract behaves exactly as if you
-had written them out by hand. Each of the resulting (source module, forbidden module) pairs is
-then checked separately. This means that `foo.**` is not equivalent to `foo`.
+=== "pyproject.toml"
 
-For example, with `forbidden_modules` set to `foo.one`:
+    ```toml
+    [[tool.importlinter.contracts]]
+    name = "Overlapping contract"
+    type = "forbidden"
+    source_modules = [
+        "foo",
+    ]
+    forbidden_modules = [
+        "foo.one",
+    ]
+    ```
 
-- With `source_modules` set to `foo`, `foo.one.green -> foo.one.blue` is allowed. It is within the
-  overlap, `foo.one`.
-- With `source_modules` set to `foo.**`, `foo.one.green -> foo.one.blue` is **forbidden**. `foo.**`
-  expands to every descendant of `foo`, including `foo.one.green`, which is then a source module in
-  its own right. Its overlap with `foo.one` is just `foo.one.green`, so `foo.one.blue` is outside it.
+=== "importlinter.toml"
 
-You most likely don't want the second behaviour, so use `foo` as the source module instead. If you
-do need a wildcard, ignore the imports within the forbidden module: `foo.one.** -> foo.one.**`.
+    ```toml
+    [[contracts]]
+    name = "Overlapping contract"
+    type = "forbidden"
+    source_modules = [
+        "foo",
+    ]
+    forbidden_modules = [
+        "foo.one",
+    ]
+    ```
+
+The next contract has the overlap in the opposite direction: the source module is a subpackage of the forbidden one.
+Here, `foo.one` won't be allowed to import anything from `foo` except from `foo.one`.
+
+=== "INI"
+
+    ```ini
+    [importlinter:contract:overlapping-contract]
+    name = Overlapping contract
+    type = forbidden
+    source_modules =
+        foo.one
+    forbidden_modules =
+        foo
+    ```
+
+=== "pyproject.toml"
+
+    ```toml
+    [[tool.importlinter.contracts]]
+    name = "Overlapping contract"
+    type = "forbidden"
+    source_modules = [
+        "foo.one",
+    ]
+    forbidden_modules = [
+        "foo",
+    ]
+    ```
+
+=== "importlinter.toml"
+
+    ```toml
+    [[contracts]]
+    name = "Overlapping contract"
+    type = "forbidden"
+    source_modules = [
+        "foo.one",
+    ]
+    forbidden_modules = [
+        "foo",
+    ]
+    ```
+
+#### Wildcards in `source_modules` and `forbidden_modules`
+
+Source and forbidden modules may be specified using [wildcards](index.md#wildcards).
+These will be expanded as if the matching modules were hard-coded into the contract.
+
+For example, this contract prevents `foo.one` from importing anything from its siblings.
+(The fact that `foo.*` also matches `foo.one` isn't a problem, due to the rules
+about [overlapping packages](#overlapping-packages).)
+
+=== "INI"
+
+    ```ini
+    [importlinter:contract:forbidden-siblings]
+    name = Forbidden siblings contract
+    type = forbidden
+    source_modules =
+      foo.one
+    forbidden_modules =
+      foo.*
+    ```
+
+=== "pyproject.toml"
+
+    ```toml
+    [[tool.importlinter.contracts]]
+    name = "Forbidden siblings contract"
+    type = "forbidden"
+    source_modules = [
+      "foo.one",
+    ]
+    forbidden_modules = [
+      "foo.*",
+    ]
+    ```
+
+=== "importlinter.toml"
+
+    ```toml
+    [[contracts]]
+    name = "Forbidden siblings contract"
+    type = "forbidden"
+    source_modules = [
+      "foo.one",
+    ]
+    forbidden_modules = [
+      "foo.*",
+    ]
+    ```
+
+This next contract uses `**` in the middle of a module expression, to match a module at any depth.
+It prevents any `models` module within `foo` from importing any `views` module.
+
+=== "INI"
+
+    ```ini
+    [importlinter:contract:models-dont-import-views]
+    name = Models don't import views
+    type = forbidden
+    source_modules =
+      foo.**.models
+    forbidden_modules =
+      foo.**.views
+    ```
+
+=== "pyproject.toml"
+
+    ```toml
+    [[tool.importlinter.contracts]]
+    name = "Models don't import views"
+    type = "forbidden"
+    source_modules = [
+      "foo.**.models",
+    ]
+    forbidden_modules = [
+      "foo.**.views",
+    ]
+    ```
+
+=== "importlinter.toml"
+
+    ```toml
+    [[contracts]]
+    name = "Models don't import views"
+    type = "forbidden"
+    source_modules = [
+      "foo.**.models",
+    ]
+    forbidden_modules = [
+      "foo.**.views",
+    ]
+    ```
+
+!!! warning "Avoid ending module expressions with `.**`"
+
+    Unless `as_packages` is false, it's probably a mistake to _end_ a module expression with `.**`.
+    By default, each module already includes its descendants, so `foo.**` adds nothing that `foo`
+    doesn't already cover. And if the matched source and forbidden modules [overlap](#overlapping-packages),
+    the contract will forbid imports that you probably want to allow.  
+
+    Instead, use `foo` (to include `foo` itself) or `foo.*`.
+
+## Overlapping packages
+
+When checking the imports between a source package and a forbidden package,
+if one of them is contained within the other,
+**imports within the contained package are allowed**. Any other imports between them are checked
+as usual.
+
+This only applies to packages, so the `as_packages` option must be true (the default) for it to
+happen. Whatever the value of `as_packages`, a module that is both a source and a forbidden module is
+not checked against itself.
+
+### Example
+
+In this example, `blue.one` is contained within `blue`, and `green.one` is contained within `green`.
+Note the overlaps are in different directions: the overlap of `blue.one` is a forbidden module,
+whereas the overlap of `green.one` is a source module. Whichever it is, the rules are the same.
+
+=== "INI"
+
+    ```ini hl_lines="5 6 8 9"
+    [importlinter:contract:overlapping-contract]
+    name = Overlapping contract
+    type = forbidden
+    source_modules =
+        blue
+        green.one
+    forbidden_modules =
+        green
+        blue.one
+    ```
+
+=== "pyproject.toml"
+
+    ```toml hl_lines="5 6 9 10"
+    [[tool.importlinter.contracts]]
+    name = "Overlapping contract"
+    type = "forbidden"
+    source_modules = [
+        "blue",
+        "green.one",
+    ]
+    forbidden_modules = [
+        "green",
+        "blue.one",
+    ]
+    ```
+
+=== "importlinter.toml"
+
+    ```toml hl_lines="5 6 9 10"
+    [[contracts]]
+    name = "Overlapping contract"
+    type = "forbidden"
+    source_modules = [
+        "blue",
+        "green.one",
+    ]
+    forbidden_modules = [
+        "green",
+        "blue.one",
+    ]
+    ```
+
+Here's how different imports will be checked:
+
+<table>
+  <thead>
+    <tr>
+      <th>Importer</th>
+      <th>Imported</th>
+      <th>Allowed?</th>
+      <th>Notes</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+        <td><code>blue.one.alpha</code></td>
+        <td><code>blue.one.beta</code></td>
+        <td>Yes</td>
+        <td>The import takes place <em>within</em> the overlapping package (<code>blue.one</code>).</td>
+    </tr>
+    <tr>
+        <td><code>green.one.alpha</code></td>
+        <td><code>green.one.beta</code></td>
+        <td>Yes</td>
+        <td>The import takes place <em>within</em> the overlapping package (<code>green.one</code>).</td>
+    </tr>
+    <tr>
+        <td><code>blue.two.alpha</code></td>
+        <td><code>blue.one.beta</code></td>
+        <td>No</td>
+        <td>The import involves a module that is outside the overlapping package (<code>blue.two.alpha</code> is outside <code>blue.one</code>).</td>
+    </tr>
+    <tr>
+        <td><code>green.one.alpha</code></td>
+        <td><code>green.two.beta</code></td>
+        <td>No</td>
+        <td>The import involves a module that is outside the overlapping package (<code>green.two.beta</code> is outside <code>green.one</code>).</td>
+    </tr>
+    <tr>
+        <td><code>green.one.alpha</code></td>
+        <td><code>blue.one.beta</code></td>
+        <td>No</td>
+        <td>There's no overlap between a source and a forbidden module that applies here.</td>
+    </tr>
+  </tbody>
+</table>
