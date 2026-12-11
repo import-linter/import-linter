@@ -47,8 +47,8 @@ def _run_benchmark_with_fresh_graph(benchmark, contract, graph):
     """
     Benchmark checking the contract, using a fresh copy of the graph for each round.
 
-    This is needed because checking a contract may mutate the graph: for example, the ignored
-    imports are removed from it, and checking raises if an ignored import is missing. Making the
+    This is needed because checking a contract may mutate the graph: for example, allowed and
+    silenced imports are removed from it, and checking raises if one is missing. Making the
     copy is part of the setup, so isn't timed.
 
     Returns the contract check.
@@ -277,7 +277,7 @@ class TestPublicAPIPattern:
     Benchmarks of "this package is only imported via its public API", using the protected and
     forbidden contracts.
 
-    Neither contract can name a public API, so it is written as ignored imports.
+    Neither contract can name a public API, so it is written as allowed imports.
     """
 
     _CATALOG = f"{fake_graph.ROOT_PACKAGE}.catalog"
@@ -341,7 +341,7 @@ class TestPublicAPIPattern:
             contract_options={
                 "protected_modules": ["mypkg.catalog"],
                 "allowed_importers": [],
-                "ignore_imports": [
+                "allowed_imports": [
                     # Public API
                     "** -> mypkg.catalog.api",
                 ],
@@ -357,7 +357,7 @@ class TestPublicAPIPattern:
                 "allow_indirect_imports": "True",
                 "source_modules": [source_modules],
                 "forbidden_modules": ["mypkg.catalog"],
-                "ignore_imports": [
+                "allowed_imports": [
                     # Public API
                     "** -> mypkg.catalog.api",
                 ],

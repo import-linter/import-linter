@@ -8,27 +8,27 @@ from tests.helpers.contracts import AlwaysFailsContract, AlwaysPassesContract
 
 class TestRenderContractResultLine:
     """
-    Covers the "(...)" suffix that follows a contract's KEPT/BROKEN result: the ignored
+    Covers the "(...)" suffix that follows a contract's KEPT/BROKEN result: the silenced
     imports count and the warnings count, combined into a single clause.
     """
 
     @pytest.mark.parametrize(
-        "ignored_import_count, warning_messages, expected_line",
+        "silenced_import_count, warning_messages, expected_line",
         [
             (0, [], "My contract KEPT"),
-            (19, [], "My contract KEPT (19 ignored imports)"),
-            (1, [], "My contract KEPT (1 ignored import)"),
+            (19, [], "My contract KEPT (19 silenced imports)"),
+            (1, [], "My contract KEPT (1 silenced import)"),
             (0, ["A warning."], "My contract KEPT (1 warning)"),
             (0, ["One.", "Two."], "My contract KEPT (2 warnings)"),
-            (19, ["A warning."], "My contract KEPT (19 ignored imports, 1 warning)"),
+            (19, ["A warning."], "My contract KEPT (19 silenced imports, 1 warning)"),
         ],
     )
-    def test_kept_contract(self, ignored_import_count, warning_messages, expected_line):
+    def test_kept_contract(self, silenced_import_count, warning_messages, expected_line):
         contract = AlwaysPassesContract(
             name="My contract",
             session_options={},
             contract_options={
-                "ignored_import_count": ignored_import_count,
+                "silenced_import_count": silenced_import_count,
                 "warnings": warning_messages,
             },
         )
@@ -39,7 +39,7 @@ class TestRenderContractResultLine:
 
         assert capture.get() == f"{expected_line}\n"
 
-    def test_broken_contract_with_no_ignored_imports_or_warnings(self):
+    def test_broken_contract_with_no_silenced_imports_or_warnings(self):
         contract = AlwaysFailsContract(name="My contract", session_options={}, contract_options={})
         contract_check = contract.check(ImportGraph(), verbose=False)
 

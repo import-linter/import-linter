@@ -1197,7 +1197,7 @@ class TestLayerContractPopulatesMetadata:
         )
 
 
-class TestIgnoreImports:
+class TestSilencedImports:
     @pytest.mark.parametrize(
         "expression",
         [
@@ -1221,9 +1221,9 @@ class TestIgnoreImports:
             "mypackage.** -> mypackage.**",
         ],
     )
-    def test_one_ignored_from_each_chain_means_contract_is_kept(self, expression):
+    def test_one_silenced_from_each_chain_means_contract_is_kept(self, expression):
         contract = self._build_contract(
-            ignore_imports=[
+            silenced_imports=[
                 expression,
                 "mypackage.utils.foo -> mypackage.utils.bar",
             ]
@@ -1234,9 +1234,9 @@ class TestIgnoreImports:
 
         assert contract_check.kept is True
 
-    def test_ignore_only_one_chain_should_fail_because_of_the_other(self):
+    def test_silence_only_one_chain_should_fail_because_of_the_other(self):
         contract = self._build_contract(
-            ignore_imports=["mypackage.utils.bar -> mypackage.high.yellow.alpha"]
+            silenced_imports=["mypackage.utils.bar -> mypackage.high.yellow.alpha"]
         )
         graph = self._build_graph()
 
@@ -1263,9 +1263,9 @@ class TestIgnoreImports:
             }
         ]
 
-    def test_multiple_ignore_from_same_chain_should_not_error(self):
+    def test_multiple_silenced_from_same_chain_should_not_error(self):
         contract = self._build_contract(
-            ignore_imports=[
+            silenced_imports=[
                 "mypackage.low.white.gamma -> mypackage.utils.foo",
                 "mypackage.utils.bar -> mypackage.high.yellow.alpha",
             ]
@@ -1302,10 +1302,10 @@ class TestIgnoreImports:
             "mypackage.nonexistent.* -> mypackage.high",
         ],
     )
-    def test_ignore_from_nonexistent_importer_raises_missing_import(self, expression):
-        contract = self._build_contract(ignore_imports=[expression])
+    def test_silence_from_nonexistent_importer_raises_missing_import(self, expression):
+        contract = self._build_contract(silenced_imports=[expression])
         graph = self._build_graph()
-        message = f"No matches for ignored import {expression}."
+        message = f"No matches for silenced import {expression}."
 
         with pytest.raises(MissingImport, match=message):
             contract.check(graph=graph, verbose=False)
@@ -1317,17 +1317,17 @@ class TestIgnoreImports:
             "mypackage.high -> mypackage.nonexistent.*",
         ],
     )
-    def test_ignore_from_nonexistent_imported_raises_missing_import(self, expression):
-        contract = self._build_contract(ignore_imports=[expression])
+    def test_silence_from_nonexistent_imported_raises_missing_import(self, expression):
+        contract = self._build_contract(silenced_imports=[expression])
         graph = self._build_graph()
-        message = f"No matches for ignored import {expression}."
+        message = f"No matches for silenced import {expression}."
 
         with pytest.raises(MissingImport, match=message):
             contract.check(graph=graph, verbose=False)
 
-    def test_ignore_imports_tolerates_duplicates(self):
+    def test_silenced_imports_tolerates_duplicates(self):
         contract = self._build_contract(
-            ignore_imports=[
+            silenced_imports=[
                 "mypackage.low.black -> mypackage.medium.orange",
                 "mypackage.utils.foo -> mypackage.utils.bar",
                 "mypackage.low.black -> mypackage.medium.orange",
@@ -1339,18 +1339,18 @@ class TestIgnoreImports:
 
         assert contract_check.kept
 
-    def test_ignore_imports_adds_warnings(self):
+    def test_silenced_imports_adds_warnings(self):
         contract = LayersContract(
             name="Layer contract",
             session_options={"root_packages": ["mypackage"]},
             contract_options={
                 "containers": ["mypackage"],
                 "layers": ["high", "medium", "low"],
-                "ignore_imports": [
+                "silenced_imports": [
                     "mypackage.high -> mypackage.nonexistent.*",
                     "mypackage.high -> mypackage.nonexistent.foo",
                 ],
-                "unmatched_ignore_imports_alerting": "warn",
+                "unmatched_import_expression_alerting": "warn",
             },
         )
         graph = self._build_graph()
@@ -1358,8 +1358,8 @@ class TestIgnoreImports:
         contract_check = contract.check(graph=graph, verbose=False)
 
         assert set(contract_check.warnings) == {
-            "No matches for ignored import mypackage.high -> mypackage.nonexistent.*.",
-            "No matches for ignored import mypackage.high -> mypackage.nonexistent.foo.",
+            "No matches for silenced import mypackage.high -> mypackage.nonexistent.*.",
+            "No matches for silenced import mypackage.high -> mypackage.nonexistent.foo.",
         }
 
     def _build_graph(self):
@@ -1418,14 +1418,14 @@ class TestIgnoreImports:
 
         return graph
 
-    def _build_contract(self, ignore_imports):
+    def _build_contract(self, silenced_imports):
         return LayersContract(
             name="Layer contract",
             session_options={"root_packages": ["mypackage"]},
             contract_options={
                 "containers": ["mypackage"],
                 "layers": ["high", "medium", "low"],
-                "ignore_imports": ignore_imports,
+                "silenced_imports": silenced_imports,
             },
         )
 

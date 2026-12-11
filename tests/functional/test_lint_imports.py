@@ -15,6 +15,10 @@ assets_directory = this_directory / ".." / "assets"
 
 testpackage_directory = assets_directory / "testpackage"
 multipleroots_directory = assets_directory / "multipleroots"
+unmatched_import_expression_directory = (
+    testpackage_directory / "unmatched_import_expression_alerting"
+)
+# Uses the deprecated ignore_imports and unmatched_ignore_imports_alerting options.
 unmatched_ignore_imports_directory = testpackage_directory / "unmatched_ignore_imports_alerting"
 namespace_packages_directory = assets_directory / "namespacepackages"
 cyclicpackage_directory = assets_directory / "cycles"
@@ -48,8 +52,29 @@ sys.path.extend(
         (testpackage_directory, ".customkeptcontract.toml", cli.EXIT_STATUS_SUCCESS),
         (testpackage_directory, ".externalkeptcontract.ini", cli.EXIT_STATUS_SUCCESS),
         (testpackage_directory, ".externalkeptcontract.toml", cli.EXIT_STATUS_SUCCESS),
-        # Unmatched ignore imports alerting.
+        # Unmatched import expressions alerting.
         # The return value depends on what this is set to.
+        (
+            testpackage_directory,
+            str(unmatched_import_expression_directory / "unspecified.ini"),
+            cli.EXIT_STATUS_ERROR,
+        ),
+        (
+            testpackage_directory,
+            str(unmatched_import_expression_directory / "error.ini"),
+            cli.EXIT_STATUS_ERROR,
+        ),
+        (
+            testpackage_directory,
+            str(unmatched_import_expression_directory / "warn.ini"),
+            cli.EXIT_STATUS_SUCCESS,
+        ),
+        (
+            testpackage_directory,
+            str(unmatched_import_expression_directory / "none.ini"),
+            cli.EXIT_STATUS_SUCCESS,
+        ),
+        # The same, using the deprecated options.
         (
             testpackage_directory,
             str(unmatched_ignore_imports_directory / "unspecified.ini"),
@@ -95,6 +120,50 @@ def test_lint_imports(working_directory, config_filename, expected_result):
         result = cli.lint_imports()
 
     assert expected_result == result
+
+
+def test_lint_imports_warns_about_unmatched_import_expression(capsys):
+    os.chdir(testpackage_directory)
+
+    result = cli.lint_imports(
+        config_filename=str(unmatched_import_expression_directory / "warn.ini")
+    )
+
+    assert cli.EXIT_STATUS_SUCCESS == result
+    output = _normalize_whitespace(capsys.readouterr().out)
+    assert "Test independence contract KEPT (2 silenced imports, 2 warnings)" in output
+    assert (
+        "No matches for allowed import testpackage.nonexistent -> testpackage.high.blue." in output
+    )
+    assert (
+        "No matches for silenced import testpackage.nonexistent -> testpackage.high.green."
+        in output
+    )
+    assert "deprecated" not in output
+
+
+def test_lint_imports_warns_about_deprecated_options(capsys):
+    os.chdir(testpackage_directory)
+
+    result = cli.lint_imports(config_filename=str(unmatched_ignore_imports_directory / "warn.ini"))
+
+    assert cli.EXIT_STATUS_SUCCESS == result
+    output = _normalize_whitespace(capsys.readouterr().out)
+    assert "Test independence contract KEPT (3 silenced imports, 3 warnings)" in output
+    assert "The 'ignore_imports' option is deprecated. Use 'silenced_imports' instead." in output
+    assert (
+        "The 'unmatched_ignore_imports_alerting' option is deprecated. "
+        "Use 'unmatched_import_expression_alerting' instead." in output
+    )
+    assert (
+        "No matches for silenced import testpackage.nonexistent -> testpackage.high.green."
+        in output
+    )
+
+
+def _normalize_whitespace(text: str) -> str:
+    # Rich wraps long lines, so collapse all whitespace to single spaces.
+    return " ".join(text.split())
 
 
 def test_lint_imports_renders_broken_contract_guidance_for_broken_contract(capsys):

@@ -6,6 +6,9 @@
 * Read INI configuration files (`setup.cfg`, `.importlinter`) as UTF-8 and report unreadable configuration files with a clear error message.
 * Add support for `importlinter.toml` configuration files.
 * Speed up `forbidden` contracts with many more source modules than forbidden modules.
+* Split `ignore_imports` into `allowed_imports` and `silenced_imports`, and rename `unmatched_ignore_imports_alerting`
+  to `unmatched_import_expression_alerting`. The old options are deprecated.
+  See [Deprecation of `ignore_imports`](deprecation_of_ignore_imports.md) for how to migrate.
 
 ## 2.17 (2026-11-18)
 

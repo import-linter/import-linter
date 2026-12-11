@@ -5,12 +5,13 @@ import dataclasses
 from importlinter.configuration import settings
 from collections.abc import Set, Mapping
 from typing import cast
-from importlinter.domain.contract import Contract, ContractCheck
+from importlinter.domain.contract import ContractCheck
+
+from ._common import ContractWithAllowedAndSilencedImports
 from importlinter.domain.helpers import module_expressions_to_modules
 from importlinter.domain import fields
 from importlinter.domain.imports import ModuleExpression
 from importlinter.application import contract_utils, output
-from importlinter.application.contract_utils import AlertLevel
 from dataclasses import dataclass
 
 DEFAULT_DEPTH = 10
@@ -33,14 +34,12 @@ class Dependency:
     num_imports: int
 
 
-class AcyclicSiblingsContract(Contract):
+class AcyclicSiblingsContract(ContractWithAllowedAndSilencedImports):
     type_name = "acyclic_siblings"
 
     ancestors = fields.SetField(subfield=fields.ModuleExpressionField())
     depth = fields.IntegerField(minimum=0, default=DEFAULT_DEPTH)
     skip_descendants = fields.SetField(subfield=fields.ModuleExpressionField(), required=False)
-    ignore_imports = fields.SetField(subfield=fields.ImportExpressionField(), required=False)
-    unmatched_ignore_imports_alerting = fields.EnumField(AlertLevel, default=AlertLevel.ERROR)
     broken_contract_guidance = fields.TextField(required=False)
 
     def check(self, graph: grimp.ImportGraph, verbose: bool) -> ContractCheck:
@@ -49,11 +48,7 @@ class AcyclicSiblingsContract(Contract):
         descendants_to_skip = self._get_concrete_skipped_descendants(graph)
         depth: int = self.depth  # type: ignore
 
-        import_removal = contract_utils.remove_ignored_imports_and_report(
-            graph=graph,
-            ignore_imports=self.ignore_imports,  # type: ignore
-            unmatched_alerting=self.unmatched_ignore_imports_alerting,  # type: ignore
-        )
+        import_removal = self.remove_imports(graph)
 
         cycle_breakers_by_package: dict[str, set[Import]] = {}
 
@@ -66,7 +61,7 @@ class AcyclicSiblingsContract(Contract):
         return ContractCheck(
             kept=not bool(cycle_breakers_by_package),
             warnings=list(import_removal.warnings),
-            ignored_import_count=import_removal.ignored_import_count,
+            silenced_import_count=import_removal.silenced_import_count,
             metadata={
                 "cycle_breakers_by_package": cycle_breakers_by_package,
                 "summaries": self._build_summaries(cycle_breakers_by_package),

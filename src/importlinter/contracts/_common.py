@@ -15,8 +15,11 @@ from typing import TypedDict
 import grimp
 from grimp import ImportGraph
 
-from importlinter.application import output
-from importlinter.domain.imports import Module
+from importlinter.application import contract_utils, output
+from importlinter.application.contract_utils import AlertLevel, ImportRemoval
+from importlinter.domain import fields
+from importlinter.domain.contract import Contract, DeprecatedOption, InvalidContractOptions
+from importlinter.domain.imports import ImportExpression, Module
 
 
 class Link(TypedDict):
@@ -27,6 +30,68 @@ class Link(TypedDict):
 
 
 Chain = list[Link]
+
+
+class ContractWithAllowedAndSilencedImports(Contract):
+    """
+    Base class for contracts that support allowed and silenced imports.
+
+    Options:
+        - allowed_imports:  A set of ImportExpressions describing imports that are part of the
+                            intended design, and so don't break the contract. (Optional.)
+        - silenced_imports: A set of ImportExpressions describing imports that would break the
+                            contract, but which are tolerated for now (i.e. technical debt). These
+                            are counted in the contract's result. (Optional.)
+        - unmatched_import_expression_alerting: Decides how to report when an expression in
+                            `allowed_imports` or `silenced_imports` is not found in the graph.
+                            Valid values are "none", "warn", "error". Default value is "error".
+
+    Also supports the deprecated `ignore_imports` (now `silenced_imports`) and
+    `unmatched_ignore_imports_alerting` (now `unmatched_import_expression_alerting`) options.
+    """
+
+    allowed_imports = fields.SetField(subfield=fields.ImportExpressionField(), required=False)
+    silenced_imports = fields.SetField(subfield=fields.ImportExpressionField(), required=False)
+    unmatched_import_expression_alerting = fields.EnumField(AlertLevel, default=AlertLevel.ERROR)
+
+    deprecated_options = {
+        "ignore_imports": DeprecatedOption(
+            replacement="silenced_imports",
+            guidance=(
+                "If any of these imports are part of the intended design, rather than technical "
+                "debt, list them under 'allowed_imports' instead."
+            ),
+        ),
+        "unmatched_ignore_imports_alerting": DeprecatedOption(
+            replacement="unmatched_import_expression_alerting"
+        ),
+    }
+
+    def validate(self) -> None:
+        super().validate()
+        allowed: set[ImportExpression] = self.allowed_imports or set()  # type: ignore
+        silenced: set[ImportExpression] = self.silenced_imports or set()  # type: ignore
+        in_both = sorted(str(expression) for expression in allowed & silenced)
+        if in_both:
+            listed = ", ".join(repr(expression) for expression in in_both)
+            raise InvalidContractOptions(
+                {
+                    "silenced_imports": (
+                        f"Import expressions cannot be both allowed and silenced: {listed}."
+                    )
+                }
+            )
+
+    def remove_imports(self, graph: ImportGraph) -> ImportRemoval:
+        """
+        Remove the contract's allowed and silenced imports from the graph.
+        """
+        return contract_utils.remove_imports(
+            graph=graph,
+            allowed_imports=self.allowed_imports,  # type: ignore
+            silenced_imports=self.silenced_imports,  # type: ignore
+            unmatched_alerting=self.unmatched_import_expression_alerting,  # type: ignore
+        )
 
 
 class DetailedChain(TypedDict):

@@ -39,12 +39,24 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
 Supports <a href="index.md#wildcards">wildcards</a>.</td>
     </tr>
     <tr>
-      <td><code>ignore_imports</code></td>
+      <td><code>as_packages</code></td>
+      <td>No</td>
+      <td>Whether to treat the protected modules as packages. If <code>False</code>, each of the modules
+      passed in will be treated as a module rather than a package. Default behaviour is <code>True</code> (treat modules as
+      packages).</td>
+    </tr>    
+    <tr>
+      <td><code>allowed_imports</code></td>
       <td>No</td>
       <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
     </tr>
     <tr>
-      <td><code>unmatched_ignore_imports_alerting</code></td>
+      <td><code>silenced_imports</code></td>
+      <td>No</td>
+      <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
+    </tr>
+    <tr>
+      <td><code>unmatched_import_expression_alerting</code></td>
       <td>No</td>
       <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
     </tr>
@@ -54,11 +66,14 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
       <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
     </tr>
     <tr>
-      <td><code>as_packages</code></td>
+      <td><code>ignore_imports</code></td>
       <td>No</td>
-      <td>Whether to treat the protected modules as packages. If <code>False</code>, each of the modules
-      passed in will be treated as a module rather than a package. Default behaviour is <code>True</code> (treat modules as
-      packages).</td>
+      <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>. (Deprecated.)</td>
+    </tr>
+    <tr>
+      <td><code>unmatched_ignore_imports_alerting</code></td>
+      <td>No</td>
+      <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>. (Deprecated.)</td>
     </tr>
   </tbody>
 </table>
@@ -93,8 +108,9 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
         foo.**.models
     allowed_importers =
         foo.colors.*
-    ignore_imports =
+    allowed_imports =
         foo.one.green -> foo.one.models
+    silenced_imports =
         foo.colors.red.bar -> foo.three.models
     as_packages = False
     ```
@@ -143,8 +159,10 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
     allowed_importers = [
         "foo.colors.*",
     ]
-    ignore_imports = [
+    allowed_imports = [
         "foo.one.green -> foo.one.models",
+    ]
+    silenced_imports = [
         "foo.colors.red.bar -> foo.three.models",
     ]
     as_packages = false
@@ -192,8 +210,10 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
     allowed_importers = [
         "foo.colors.*",
     ]
-    ignore_imports = [
+    allowed_imports = [
         "foo.one.green -> foo.one.models",
+    ]
+    silenced_imports = [
         "foo.colors.red.bar -> foo.three.models",
     ]
     as_packages = false

@@ -314,40 +314,40 @@ class TestPrivateModulesContractCheck:
         with pytest.raises(ValueError, match="did not match any modules"):
             contract.check(graph, verbose=False)
 
-    def test_ignore_imports(self):
+    def test_silenced_imports(self):
         graph = _build_graph(
             ("mypackage.other", "mypackage.foo._private"),
             ("mypackage.foobar", "mypackage.foo._private.child"),
         )
         contract = _build_contract(
-            ignore_imports=["mypackage.other -> mypackage.foo._private"],
+            silenced_imports=["mypackage.other -> mypackage.foo._private"],
         )
 
         check = contract.check(graph, verbose=False)
 
         assert not check.kept
-        assert check.ignored_import_count == 1
+        assert check.silenced_import_count == 1
         assert [link["importer"] for link in check.metadata["illegal_imports"]] == [
             "mypackage.foobar"
         ]
 
-    def test_ignore_imports_with_wildcards(self):
+    def test_silenced_imports_with_wildcards(self):
         graph = _build_graph(
             ("mypackage.other.child", "mypackage.foo._private.child"),
             ("mypackage.other.child", "mypackage.foo._private.child.grandchild"),
         )
         contract = _build_contract(
-            ignore_imports=["mypackage.other.** -> mypackage.foo._private.**"]
+            silenced_imports=["mypackage.other.** -> mypackage.foo._private.**"]
         )
 
         check = contract.check(graph, verbose=False)
 
         assert check.kept
-        assert check.ignored_import_count == 2
+        assert check.silenced_import_count == 2
 
-    def test_unmatched_ignore_imports_error_by_default(self):
+    def test_unmatched_import_expression_error_by_default(self):
         graph = _build_graph()
-        contract = _build_contract(ignore_imports=["mypackage.other -> mypackage.foo._private"])
+        contract = _build_contract(silenced_imports=["mypackage.other -> mypackage.foo._private"])
 
         with pytest.raises(MissingImport):
             contract.check(graph, verbose=False)
@@ -359,11 +359,11 @@ class TestPrivateModulesContractCheck:
             ("warn", 1),
         ],
     )
-    def test_unmatched_ignore_imports_alerting(self, alerting, expected_warnings):
+    def test_unmatched_import_expression_alerting(self, alerting, expected_warnings):
         graph = _build_graph()
         contract = _build_contract(
-            ignore_imports=["mypackage.other -> mypackage.foo._private"],
-            unmatched_ignore_imports_alerting=alerting,
+            silenced_imports=["mypackage.other -> mypackage.foo._private"],
+            unmatched_import_expression_alerting=alerting,
         )
 
         check = contract.check(graph, verbose=False)

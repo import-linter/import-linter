@@ -6,14 +6,13 @@ from collections.abc import Iterable, Iterator
 from grimp import ImportGraph
 
 from importlinter.application import contract_utils, output, rendering
-from importlinter.application.contract_utils import AlertLevel
 from importlinter.configuration import settings
 from importlinter.domain import fields
-from importlinter.domain.contract import Contract, ContractCheck
+from importlinter.domain.contract import ContractCheck
 from importlinter.domain.helpers import module_expressions_to_modules
 from importlinter.domain.imports import Module
 
-from ._common import format_line_numbers
+from ._common import ContractWithAllowedAndSilencedImports, format_line_numbers
 
 
 def _modules_overlap(
@@ -35,7 +34,7 @@ def _modules_overlap(
     return False
 
 
-class ForbiddenContract(Contract):
+class ForbiddenContract(ContractWithAllowedAndSilencedImports):
     """
     Forbidden contracts check that one set of modules are not imported by another set of modules.
     Indirect imports will also be checked.
@@ -49,14 +48,10 @@ class ForbiddenContract(Contract):
     Configuration options:
         - source_modules:    A set of Modules that should not import the forbidden modules.
         - forbidden_modules: A set of Modules that should not be imported by the source modules.
-        - ignore_imports:    A set of ImportExpressions. These imports will be ignored if the import
-                             would cause a contract to be broken, adding it to the set will cause
-                             the contract be kept instead. (Optional.)
+        - allowed_imports, silenced_imports, unmatched_import_expression_alerting:
+            See ContractWithAllowedAndSilencedImports.
         - allow_indirect_imports:  Whether to allow indirect imports to forbidden modules.
                              "True" or "true" will be treated as True. (Optional.)
-        - unmatched_ignore_imports_alerting: Decides how to report when the expression in the
-                             `ignore_imports` set is not found in the graph. Valid values are
-                             "none", "warn", "error". Default value is "error".
         - as_packages:       Whether to treat the source and forbidden modules as packages. If
                              False, each of the modules passed in will be treated as a module
                              rather than a package. Default behaviour is True (treat modules as
@@ -70,9 +65,7 @@ class ForbiddenContract(Contract):
 
     source_modules = fields.SetField(subfield=fields.ModuleExpressionField())
     forbidden_modules = fields.SetField(subfield=fields.ModuleExpressionField())
-    ignore_imports = fields.SetField(subfield=fields.ImportExpressionField(), required=False)
     allow_indirect_imports = fields.BooleanField(required=False, default=False)
-    unmatched_ignore_imports_alerting = fields.EnumField(AlertLevel, default=AlertLevel.ERROR)
     as_packages = fields.BooleanField(required=False, default=True)
     broken_contract_guidance = fields.TextField(required=False)
 
@@ -80,11 +73,7 @@ class ForbiddenContract(Contract):
         is_kept = True
         invalid_chains = []
 
-        import_removal = contract_utils.remove_ignored_imports_and_report(
-            graph=graph,
-            ignore_imports=self.ignore_imports,  # type: ignore
-            unmatched_alerting=self.unmatched_ignore_imports_alerting,  # type: ignore
-        )
+        import_removal = self.remove_imports(graph)
 
         source_modules = list(
             module_expressions_to_modules(
@@ -186,7 +175,7 @@ class ForbiddenContract(Contract):
         return ContractCheck(
             kept=is_kept,
             warnings=list(import_removal.warnings),
-            ignored_import_count=import_removal.ignored_import_count,
+            silenced_import_count=import_removal.silenced_import_count,
             metadata={"invalid_chains": sorted(invalid_chains, key=chain_sort_key)},
         )
 

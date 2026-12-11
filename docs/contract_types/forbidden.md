@@ -36,22 +36,7 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
       root level external packages (i.e. <code>django</code>, but not <code>django.db.models</code>).
       If external packages are included, the top level configuration must have <code>include_external_packages = True</code>.
     <br><br>
-Supports <a href="index.md#wildcards">wildcards</a>.</td>
-    </tr>
-    <tr>
-      <td><code>ignore_imports</code></td>
-      <td>No</td>
-      <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
-    </tr>
-    <tr>
-      <td><code>unmatched_ignore_imports_alerting</code></td>
-      <td>No</td>
-      <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
-    </tr>
-    <tr>
-      <td><code>broken_contract_guidance</code></td>
-      <td>No</td>
-      <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
+    Supports <a href="index.md#wildcards">wildcards</a>.</td>
     </tr>
     <tr>
       <td><code>allow_indirect_imports</code></td>
@@ -65,6 +50,36 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
       <td>Whether to treat the source and forbidden modules as packages. If <code>False</code>, each of the modules
       passed in will be treated as a module rather than a package. Default behaviour is <code>True</code> (treat modules as
       packages).</td>
+    </tr>
+    <tr>
+      <td><code>allowed_imports</code></td>
+      <td>No</td>
+      <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
+    </tr>
+    <tr>
+      <td><code>silenced_imports</code></td>
+      <td>No</td>
+      <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
+    </tr>
+    <tr>
+      <td><code>unmatched_import_expression_alerting</code></td>
+      <td>No</td>
+      <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
+    </tr>
+    <tr>
+      <td><code>broken_contract_guidance</code></td>
+      <td>No</td>
+      <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
+    </tr>
+    <tr>
+      <td><code>ignore_imports</code></td>
+      <td>No</td>
+      <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>. (Deprecated.)</td>
+    </tr>
+    <tr>
+      <td><code>unmatched_ignore_imports_alerting</code></td>
+      <td>No</td>
+      <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>. (Deprecated.)</td>
     </tr>
   </tbody>
 </table>
@@ -88,8 +103,9 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
     forbidden_modules =
       foo.four
       foo.five.green
-    ignore_imports =
+    allowed_imports =
       foo.one.green -> foo.utils
+    silenced_imports =
       foo.two -> foo.four
 
     [importlinter:contract:forbidden-siblings]
@@ -131,7 +147,7 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
       foo.three
       django
       requests
-    ignore_imports =
+    silenced_imports =
       foo.one.green -> sqlalchemy
     ```
 
@@ -152,8 +168,10 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
         "foo.four",
         "foo.five.green",
     ]
-    ignore_imports = [
+    allowed_imports = [
         "foo.one.green -> foo.utils",
+    ]
+    silenced_imports = [
         "foo.two -> foo.four",
     ]
     
@@ -202,7 +220,7 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
         "django",
         "requests",
     ]
-    ignore_imports = [
+    silenced_imports = [
         "foo.one.green -> sqlalchemy",
     ]
     ```
@@ -223,8 +241,10 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
         "foo.four",
         "foo.five.green",
     ]
-    ignore_imports = [
+    allowed_imports = [
         "foo.one.green -> foo.utils",
+    ]
+    silenced_imports = [
         "foo.two -> foo.four",
     ]
     
@@ -272,7 +292,7 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
         "django",
         "requests",
     ]
-    ignore_imports = [
+    silenced_imports = [
         "foo.one.green -> sqlalchemy",
     ]
     ```

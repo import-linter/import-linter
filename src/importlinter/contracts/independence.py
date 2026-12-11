@@ -6,13 +6,13 @@ import grimp
 from grimp import ImportGraph
 
 from importlinter.application import contract_utils, output
-from importlinter.application.contract_utils import AlertLevel
 from importlinter.domain import fields
-from importlinter.domain.contract import Contract, ContractCheck
+from importlinter.domain.contract import ContractCheck
 from importlinter.domain.helpers import module_expressions_to_modules
 from importlinter.domain.imports import Module
 
 from ._common import (
+    ContractWithAllowedAndSilencedImports,
     DetailedChain,
     Link,
     build_detailed_chain_from_route,
@@ -26,7 +26,7 @@ class _SubpackageChainData(TypedDict):
     chains: list[DetailedChain]
 
 
-class IndependenceContract(Contract):
+class IndependenceContract(ContractWithAllowedAndSilencedImports):
     """
     Independence contracts check that a set of modules do not depend on each other.
 
@@ -36,12 +36,8 @@ class IndependenceContract(Contract):
     Configuration options:
 
         - modules:        A set of Modules that should be independent of each other.
-        - ignore_imports: A set of ImportExpressions. These imports will be ignored: if the import
-                          would cause a contract to be broken, adding it to the set will cause
-                          the contract be kept instead. (Optional.)
-        - unmatched_ignore_imports_alerting: Decides how to report when the expression in the
-                          `ignore_imports` set is not found in the graph. Valid values are
-                          "none", "warn", "error". Default value is "error".
+        - allowed_imports, silenced_imports, unmatched_import_expression_alerting:
+            See ContractWithAllowedAndSilencedImports.
         - broken_contract_guidance:   Guidance explaining how to fix the contract if it's broken.
                           These are displayed after the contract's violations. (Optional.)
     """
@@ -49,16 +45,10 @@ class IndependenceContract(Contract):
     type_name = "independence"
 
     modules = fields.SetField(subfield=fields.ModuleExpressionField())
-    ignore_imports = fields.SetField(subfield=fields.ImportExpressionField(), required=False)
-    unmatched_ignore_imports_alerting = fields.EnumField(AlertLevel, default=AlertLevel.ERROR)
     broken_contract_guidance = fields.TextField(required=False)
 
     def check(self, graph: ImportGraph, verbose: bool) -> ContractCheck:
-        import_removal = contract_utils.remove_ignored_imports_and_report(
-            graph=graph,
-            ignore_imports=self.ignore_imports,  # type: ignore
-            unmatched_alerting=self.unmatched_ignore_imports_alerting,  # type: ignore
-        )
+        import_removal = self.remove_imports(graph)
 
         modules = list(module_expressions_to_modules(graph, self.modules))  # type: ignore
         self._check_all_modules_exist_in_graph(graph, modules)
@@ -72,7 +62,7 @@ class IndependenceContract(Contract):
         return ContractCheck(
             kept=not dependencies,
             warnings=list(import_removal.warnings),
-            ignored_import_count=import_removal.ignored_import_count,
+            silenced_import_count=import_removal.silenced_import_count,
             metadata={"invalid_chains": invalid_chains},
         )
 
