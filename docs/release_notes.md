@@ -6,6 +6,9 @@
 * Read INI configuration files (`setup.cfg`, `.importlinter`) as UTF-8 and report unreadable configuration files with a clear error message.
 * Add support for `importlinter.toml` configuration files.
 * Speed up `forbidden` contracts with many more source modules than forbidden modules.
+* Fix `forbidden` contracts with overlapping source and forbidden modules. Previously overlapping modules were skipped, so
+  a contract could be kept despite illegal imports. Now only imports within the overlap are allowed. For example, with
+  source module `foo` and forbidden module `foo.one`, an import from `foo.two` to `foo.one.blue` is reported.
 
 ## 2.17 (2026-11-18)
 

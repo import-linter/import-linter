@@ -17,8 +17,8 @@ class TestCaching:
         with tempfile.TemporaryDirectory() as cache_dir:
             cli.lint_imports(cache_dir=cache_dir, no_cache=True)
 
-            meta_file = Path(cache_dir) / "testpackage.meta.json"
             # Blake2B 20-character hash of "testpackage".
+            meta_file = Path(cache_dir) / "216a42e0de035f511ad815351348f07aa91057c2.meta.json"
             data_file = Path(cache_dir) / "216a42e0de035f511ad815351348f07aa91057c2.data.json"
 
             assert not meta_file.exists()
@@ -30,8 +30,8 @@ class TestCaching:
         with tempfile.TemporaryDirectory() as cache_dir:
             cli.lint_imports(cache_dir=cache_dir, is_debug_mode=True)
 
-            meta_file = Path(cache_dir) / "testpackage.meta.json"
             # Blake2B 20-character hash of "testpackage".
+            meta_file = Path(cache_dir) / "216a42e0de035f511ad815351348f07aa91057c2.meta.json"
             data_file = Path(cache_dir) / "216a42e0de035f511ad815351348f07aa91057c2.data.json"
 
             assert meta_file.exists()

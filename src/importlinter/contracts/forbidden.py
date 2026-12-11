@@ -16,35 +16,16 @@ from importlinter.domain.imports import Module
 from ._common import format_line_numbers
 
 
-def _modules_overlap(
-    source_module: Module, forbidden_module: Module, *, as_packages: bool
-) -> bool:
-    """
-    Return whether the source and forbidden modules overlap: either they are the same module, or,
-    when treated as packages, one contains the other.
-
-    Overlapping pairs do not describe a forbiddable import and are skipped by the contract. See the
-    forbidden contract documentation for details.
-    """
-    if source_module == forbidden_module:
-        return True
-    if as_packages:
-        return source_module.is_in_package(forbidden_module) or forbidden_module.is_in_package(
-            source_module
-        )
-    return False
-
-
 class ForbiddenContract(Contract):
     """
     Forbidden contracts check that one set of modules are not imported by another set of modules.
     Indirect imports will also be checked.
 
-    Where the source and forbidden modules overlap (the same module is in both, or one is a
-    subpackage containing the other), the source module is not forbidden from importing the
-    forbidden module; such pairs are skipped. This allows a wildcard such as ``mypackage.*`` to be
-    used as a forbidden module even when a source module is one of the modules it matches. See the
-    documentation for details.
+    Each source module is checked against each forbidden module separately. Where they overlap (the
+    same module, or, when treated as packages, one contains the other), imports within the overlap
+    are allowed. For example, a source module ``mypackage`` may not import a forbidden module
+    ``mypackage.foo`` from outside ``mypackage.foo``, but ``mypackage.foo`` may import itself. See
+    the documentation for details.
 
     Configuration options:
         - source_modules:    A set of Modules that should not import the forbidden modules.
@@ -112,17 +93,16 @@ class ForbiddenContract(Contract):
         # We only need to check for illegal imports for forbidden modules that are in the graph.
         forbidden_modules_in_graph = [m for m in forbidden_modules if m.name in graph.modules]
 
+        as_packages: bool = self.as_packages  # type: ignore
+
+        # Each pair is checked as if it were a separate contract.
         for source_module, forbidden_module in self._find_modules_to_visit(
             source_modules, forbidden_modules_in_graph, graph, verbose
         ):
-            if _modules_overlap(
-                source_module,
-                forbidden_module,
-                as_packages=self.as_packages,  # type: ignore
-            ):
+            if source_module == forbidden_module:
                 output.verbose_print(
                     verbose,
-                    f"Skipping overlapping modules {source_module} and {forbidden_module}.",
+                    f"Skipping {source_module}, as it is both a source and forbidden module.",
                 )
                 continue
             output.verbose_print(
@@ -141,13 +121,15 @@ class ForbiddenContract(Contract):
                         source_module,
                         forbidden_module,
                         graph,
-                        self.as_packages,  # type:ignore
+                        as_packages,
                     )
                 else:
                     chains = graph.find_shortest_chains(
                         importer=source_module.name,
                         imported=forbidden_module.name,
-                        as_packages=self.as_packages,  # type:ignore
+                        as_packages=as_packages,
+                        # If one module contains the other, imports within the overlap are allowed.
+                        ignore_overlap=as_packages,
                     )
                 if chains:
                     is_kept = False
@@ -326,6 +308,18 @@ class ForbiddenContract(Contract):
                 for source_name in importer_names & source_module_names:
                     pair_names.add((source_name, forbidden_module.name))
 
+        if as_packages:
+            # The quick check can't see imports within the source module, which is where a
+            # forbidden module that overlaps with it may be imported from. So always visit those.
+            for source_name in source_module_names:
+                for ancestor_or_self in _get_name_and_ancestors(source_name):
+                    if ancestor_or_self in forbidden_module_names:
+                        pair_names.add((source_name, ancestor_or_self))
+            for forbidden_name in forbidden_module_names:
+                for ancestor_or_self in _get_name_and_ancestors(forbidden_name):
+                    if ancestor_or_self in source_module_names:
+                        pair_names.add((ancestor_or_self, forbidden_name))
+
         return [(Module(source), Module(forbidden)) for source, forbidden in sorted(pair_names)]
 
     def _get_direct_chains(
@@ -346,6 +340,12 @@ class ForbiddenContract(Contract):
             if as_packages
             else {forbidden_package}
         )
+        # If one package contains the other, ignore the shared modules in the outer package.
+        shared_modules = source_modules & forbidden_modules
+        if len(source_modules) >= len(forbidden_modules):
+            source_modules -= shared_modules
+        else:
+            forbidden_modules -= shared_modules
         for source_module in source_modules:
             imported_module_names = graph.find_modules_directly_imported_by(source_module.name)
             for imported_module_name in imported_module_names:

@@ -105,14 +105,14 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
     [importlinter:contract:forbidden-descendants]
     # This contract prevents foo.one from importing
     # anything from its descendants.
-    # Note as_packages must be false, otherwise this contract would have no effect
-    # due to the rules around overlapping modules.
     name = Forbidden descendants contract
     type = forbidden
     source_modules =
       foo.one
     forbidden_modules =
       foo.one.**
+    # as_packages must be false so that only foo.one itself is forbidden from importing its
+    # descendants. Descendants of foo.one may still import each other.
     as_packages = false
     ```
 
@@ -172,8 +172,6 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
     [[tool.importlinter.contracts]]
     # This contract prevents foo.one from importing
     # anything from its descendants.
-    # Note as_packages must be False, otherwise this contract would have no effect
-    # due to the rules around overlapping modules.
     name = "Forbidden descendants contract"
     type = "forbidden"
     source_modules = [
@@ -182,6 +180,8 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
     forbidden_modules = [
       "foo.one.**",
     ]
+    # as_packages must be false so that only foo.one itself is forbidden from importing its
+    # descendants. Descendants of foo.one may still import each other.
     as_packages = false
     ```
 
@@ -243,8 +243,6 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
     [[contracts]]
     # This contract prevents foo.one from importing
     # anything from its descendants.
-    # Note as_packages must be False, otherwise this contract would have no effect
-    # due to the rules around overlapping modules.
     name = "Forbidden descendants contract"
     type = "forbidden"
     source_modules = [
@@ -253,6 +251,8 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
     forbidden_modules = [
       "foo.one.**",
     ]
+    # as_packages must be false so that only foo.one itself is forbidden from importing its
+    # descendants. Descendants of foo.one may still import each other.
     as_packages = false
     ```
 
@@ -279,14 +279,33 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
 
 ## Overlapping modules
 
-Contracts may define `source_modules` and `forbidden_modules` that 'overlap':
-either the same module is in both; or one module is a subpackage that contains the other.
-This is handled differently depending on the value of `as_packages`:
+With `as_packages = True` source and forbidden modules *overlap* when one is a package containing the other
+(for example `foo` and `foo.one`).
 
-- When `as_packages` is `True` (the default), the source module is allowed to import the forbidden module **if they share descendants**. For example,
-`foo.one` will *not* be forbidden from importing `foo.one.blue`, or `foo.one` itself, even if
-those modules are listed in `forbidden_modules`.
-- When `as_packages` is `False`, a source module **is allowed to import itself**, even if it's listed in forbidden modules.  For example, a source module
-`foo.one` will *not* be forbidden `foo.one`, even if those modules are listed in `forbidden_modules`.
+Each (source module, forbidden module) pair is checked separately.
+Where they overlap, **imports within the overlap are allowed**.
+Imports between the overlap and the rest of the outer package are still forbidden.
 
-This situation is most likely to occur when using wildcards.
+| Source module | Forbidden module | Overlap | Import | Result |
+| --- | --- | --- | --- | --- |
+| `foo` | `foo.one` | `foo.one` | `foo.one.green -> foo.one.blue` | Allowed: within the overlap. |
+| `foo` | `foo.one` | `foo.one` | `foo.two -> foo.one.blue` | **Forbidden**: from outside the overlap. |
+| `foo.one` | `foo` | `foo.one` | `foo.one.green -> foo.one.blue` | Allowed: within the overlap. |
+| `foo.one` | `foo` | `foo.one` | `foo.one.blue -> foo.two` | **Forbidden**: to outside the overlap. |
+
+### Wildcards
+
+A wildcard is shorthand for listing the modules it matches: the contract behaves exactly as if you
+had written them out by hand. Each of the resulting (source module, forbidden module) pairs is
+then checked separately. This means that `foo.**` is not equivalent to `foo`.
+
+For example, with `forbidden_modules` set to `foo.one`:
+
+- With `source_modules` set to `foo`, `foo.one.green -> foo.one.blue` is allowed. It is within the
+  overlap, `foo.one`.
+- With `source_modules` set to `foo.**`, `foo.one.green -> foo.one.blue` is **forbidden**. `foo.**`
+  expands to every descendant of `foo`, including `foo.one.green`, which is then a source module in
+  its own right. Its overlap with `foo.one` is just `foo.one.green`, so `foo.one.blue` is outside it.
+
+You most likely don't want the second behaviour, so use `foo` as the source module instead. If you
+do need a wildcard, ignore the imports within the forbidden module: `foo.one.** -> foo.one.**`.
