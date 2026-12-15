@@ -39,6 +39,13 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
 Supports <a href="index.md#wildcards">wildcards</a>.</td>
     </tr>
     <tr>
+      <td><code>as_packages</code></td>
+      <td>No</td>
+      <td>Whether to treat the protected modules as packages. If <code>False</code>, each of the modules
+      passed in will be treated as a module rather than a package. Default behaviour is <code>True</code> (treat modules as
+      packages).</td>
+    </tr>
+    <tr>
       <td><code>ignore_imports</code></td>
       <td>No</td>
       <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
@@ -52,13 +59,6 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
       <td><code>broken_contract_guidance</code></td>
       <td>No</td>
       <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
-    </tr>
-    <tr>
-      <td><code>as_packages</code></td>
-      <td>No</td>
-      <td>Whether to treat the protected modules as packages. If <code>False</code>, each of the modules
-      passed in will be treated as a module rather than a package. Default behaviour is <code>True</code> (treat modules as
-      packages).</td>
     </tr>
   </tbody>
 </table>

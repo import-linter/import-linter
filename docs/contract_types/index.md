@@ -69,18 +69,45 @@ If none of the built in contract types meets your needs, you can define a custom
 
 ## Options used by multiple contracts
 
-- `ignore_imports`: Optional list of imports, each in the form `mypackage.foo.importer -> mypackage.bar.imported`.
-  These imports will be ignored: if the import would cause a contract to be broken, adding it to the list will cause the
-  contract to be kept instead. Supports [wildcards](index.md#wildcards).
+<table>
+  <thead>
+    <tr>
+      <th>Option</th>
+      <th>Required?</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>ignore_imports</code></td>
+      <td>No</td>
+      <td>A list of imports, each in the form <code>mypackage.foo.importer -> mypackage.bar.imported</code>.
+      These imports will be ignored: if the import would cause a contract to be broken, adding it to the list will cause
+      the contract to be kept instead.
+    <br><br>
+    Supports <a href="#wildcards">wildcards</a>.</td>
+    </tr>
+    <tr>
+      <td><code>unmatched_ignore_imports_alerting</code></td>
+      <td>No</td>
+      <td>The alerting level for handling expressions supplied in <code>ignore_imports</code> that do not match any
+      imports in the graph. Choices are:
+      <ul>
+        <li><code>error</code>: Error if there are any unmatched expressions (default).</li>
+        <li><code>warn</code>: Print a warning for each unmatched expression.</li>
+        <li><code>none</code>: Do not alert.</li>
+      </ul></td>
+    </tr>
+    <tr>
+      <td><code>broken_contract_guidance</code></td>
+      <td>No</td>
+      <td>A message for Import Linter to display when the contract is broken, below the built-in message. See the
+      example below.</td>
+    </tr>
+  </tbody>
+</table>
 
-- `unmatched_ignore_imports_alerting`: The alerting level for handling expressions supplied in `ignore_imports`
-  that do not match any imports in the graph. Choices are:
-
-    - `error`: Error if there are any unmatched expressions (default).
-    - `warn`: Print a warning for each unmatched expression.
-    - `none`: Do not alert.
-
-- `broken_contract_guidance`: A message for Import Linter to display when the contract is broken, below the built-in message. (Optional.) 
+### Example of broken contract guidance
 
 === "INI"
     ```ini
