@@ -58,12 +58,12 @@ way around.
       <td>A list of layers to ignore in exhaustiveness checks.</td>
     </tr>
     <tr>
-      <td><code>ignore_imports</code></td>
+      <td><code>ignored_imports</code></td>
       <td>No</td>
       <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
     </tr>
     <tr>
-      <td><code>unmatched_ignore_imports_alerting</code></td>
+      <td><code>unmatched_ignored_imports_alerting</code></td>
       <td>No</td>
       <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
     </tr>
@@ -71,6 +71,16 @@ way around.
       <td><code>broken_contract_guidance</code></td>
       <td>No</td>
       <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
+    </tr>
+    <tr>
+      <td><code>ignore_imports</code></td>
+      <td>No</td>
+      <td>Deprecated: use <code>ignored_imports</code> instead. See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
+    </tr>
+    <tr>
+      <td><code>unmatched_ignore_imports_alerting</code></td>
+      <td>No</td>
+      <td>Deprecated: use <code>unmatched_ignored_imports_alerting</code> instead. See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
     </tr>
   </tbody>
 </table>

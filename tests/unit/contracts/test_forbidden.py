@@ -245,7 +245,7 @@ class TestForbiddenContract:
         graph = self._build_graph()
         contract = self._build_contract(
             forbidden_modules=("mypackage.blue", "mypackage.yellow"),
-            ignore_imports=(
+            ignored_imports=(
                 "mypackage.three -> mypackage.green",
                 "mypackage.utils -> mypackage.purple",
                 "mypackage.three -> mypackage.green",
@@ -502,7 +502,7 @@ class TestForbiddenContract:
 
     @pytest.mark.parametrize("verbose", (False, True))
     @pytest.mark.parametrize(
-        "source_modules, forbidden_modules, ignore_imports, allow_indirect_imports, "
+        "source_modules, forbidden_modules, ignored_imports, allow_indirect_imports, "
         "expected_violations",
         [
             pytest.param(
@@ -571,7 +571,7 @@ class TestForbiddenContract:
         self,
         source_modules,
         forbidden_modules,
-        ignore_imports,
+        ignored_imports,
         expected_violations,
         allow_indirect_imports,
         verbose,
@@ -608,7 +608,7 @@ class TestForbiddenContract:
         contract = self._build_contract(
             source_modules=source_modules,
             forbidden_modules=forbidden_modules,
-            ignore_imports=ignore_imports,
+            ignored_imports=ignored_imports,
             allow_indirect_imports=allow_indirect_imports,
         )
 
@@ -688,7 +688,7 @@ class TestForbiddenContract:
         graph = self._build_graph()
         contract = self._build_contract(
             forbidden_modules=forbidden_modules,
-            ignore_imports=("mypackage.*.alpha -> mypackage.*.beta",),
+            ignored_imports=("mypackage.*.alpha -> mypackage.*.beta",),
             as_packages=as_packages,
         )
 
@@ -702,7 +702,7 @@ class TestForbiddenContract:
         graph = self._build_graph()
         contract = self._build_contract(
             forbidden_modules=("mypackage.green",),
-            ignore_imports=(
+            ignored_imports=(
                 "mypackage.**.alpha -> mypackage.**.beta",
                 "mypackage.**.circle -> mypackage.**.sphere",
             ),
@@ -815,11 +815,11 @@ class TestForbiddenContract:
             contract_options={
                 "source_modules": ("mypackage.one", "mypackage.two", "mypackage.three"),
                 "forbidden_modules": "mypackage.purple",
-                "ignore_imports": [
+                "ignored_imports": [
                     "mypackage.one -> mypackage.two.nonexistent",
                     "mypackage.*.nonexistent -> mypackage.three",
                 ],
-                "unmatched_ignore_imports_alerting": "warn",
+                "unmatched_ignored_imports_alerting": "warn",
                 "as_packages": as_packages_string,
             },
         )
@@ -936,7 +936,7 @@ class TestForbiddenContract:
     def _build_contract(
         self,
         forbidden_modules,
-        ignore_imports=None,
+        ignored_imports=None,
         include_external_packages=False,
         allow_indirect_imports=None,
         source_modules=None,
@@ -950,7 +950,7 @@ class TestForbiddenContract:
             "source_modules": source_modules
             or ("mypackage.one", "mypackage.two", "mypackage.three"),
             "forbidden_modules": forbidden_modules,
-            "ignore_imports": ignore_imports or [],
+            "ignored_imports": ignored_imports or [],
         }
 
         if allow_indirect_imports is not None:
@@ -1354,7 +1354,7 @@ class TestVerbosePrint:
                     "mypackage.yellow",
                     "mypackage.purple",
                 ),
-                "ignore_imports": [],
+                "ignored_imports": [],
                 "allow_indirect_imports": "false",
             },
         )

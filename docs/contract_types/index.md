@@ -79,24 +79,29 @@ If none of the built in contract types meets your needs, you can define a custom
   </thead>
   <tbody>
     <tr>
-      <td><code>ignore_imports</code></td>
+      <td><code>ignored_imports</code></td>
       <td>No</td>
       <td>A list of imports, each in the form <code>mypackage.foo.importer -> mypackage.bar.imported</code>.
       These imports will be ignored: if the import would cause a contract to be broken, adding it to the list will cause
       the contract to be kept instead.
     <br><br>
-    Supports <a href="#wildcards">wildcards</a>.</td>
+    Supports <a href="#wildcards">wildcards</a>.
+    <br><br>
+    In Import Linter 2.17 and below, this was called <code>ignore_imports</code>. That name still works, but is
+    deprecated and produces a warning.</td>
     </tr>
     <tr>
-      <td><code>unmatched_ignore_imports_alerting</code></td>
+      <td><code>unmatched_ignored_imports_alerting</code></td>
       <td>No</td>
-      <td>The alerting level for handling expressions supplied in <code>ignore_imports</code> that do not match any
+      <td>The alerting level for handling expressions supplied in <code>ignored_imports</code> that do not match any
       imports in the graph. Choices are:
       <ul>
         <li><code>error</code>: Error if there are any unmatched expressions (default).</li>
         <li><code>warn</code>: Print a warning for each unmatched expression.</li>
         <li><code>none</code>: Do not alert.</li>
-      </ul></td>
+      </ul>
+      In Import Linter 2.17 and below, this was called <code>unmatched_ignore_imports_alerting</code>. That name
+      still works, but is deprecated and produces a warning.</td>
     </tr>
     <tr>
       <td><code>broken_contract_guidance</code></td>

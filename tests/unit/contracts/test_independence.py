@@ -449,7 +449,7 @@ class TestIndependenceContract:
 
 
 @pytest.mark.parametrize(
-    "ignore_imports, is_kept",
+    "ignored_imports, is_kept",
     (
         (["mypackage.a -> mypackage.irrelevant"], False),
         (["mypackage.a -> mypackage.indirect"], True),
@@ -463,7 +463,7 @@ class TestIndependenceContract:
         (["mypackage.** -> mypackage.b"], True),
     ),
 )
-def test_ignore_imports(ignore_imports, is_kept):
+def test_ignore_imports(ignored_imports, is_kept):
     graph = ImportGraph()
     graph.add_module("mypackage")
     graph.add_import(
@@ -489,7 +489,7 @@ def test_ignore_imports(ignore_imports, is_kept):
         session_options={"root_packages": ["mypackage"]},
         contract_options={
             "modules": ("mypackage.a", "mypackage.b"),
-            "ignore_imports": ignore_imports,
+            "ignored_imports": ignored_imports,
         },
     )
 
@@ -512,11 +512,11 @@ def test_ignore_imports_adds_warnings():
         session_options={"root_packages": ["mypackage"]},
         contract_options={
             "modules": ("mypackage.green", "mypackage.blue"),
-            "ignore_imports": [
+            "ignored_imports": [
                 "mypackage.green.* -> mypackage.blue",
                 "mypackage.nonexistent -> mypackage.blue",
             ],
-            "unmatched_ignore_imports_alerting": "warn",
+            "unmatched_ignored_imports_alerting": "warn",
         },
     )
 
@@ -760,7 +760,7 @@ def test_ignore_imports_tolerates_duplicates():
         session_options={"root_packages": ["mypackage"]},
         contract_options={
             "modules": ("mypackage.a", "mypackage.b"),
-            "ignore_imports": [
+            "ignored_imports": [
                 "mypackage.a -> mypackage.b",
                 "mypackage.a -> mypackage.c",
                 "mypackage.a -> mypackage.b",

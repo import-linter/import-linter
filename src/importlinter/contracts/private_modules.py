@@ -34,11 +34,11 @@ class PrivateModulesContract(Contract):
                           other modules are not checked. If not supplied, the private modules in
                           all of the root packages are checked.
                           (Optional.)
-        - ignore_imports: A set of ImportExpressions. These imports will be ignored: if the import
+        - ignored_imports: A set of ImportExpressions. These imports will be ignored: if the import
                           would cause a contract to be broken, adding it to the set will cause
                           the contract be kept instead. (Optional.)
-        - unmatched_ignore_imports_alerting: Decides how to report when the expression in the
-                          `ignore_imports` set is not found in the graph. Valid values are
+        - unmatched_ignored_imports_alerting: Decides how to report when the expression in the
+                          `ignored_imports` set is not found in the graph. Valid values are
                           "none", "warn", "error". Default value is "error".
         - broken_contract_guidance: Guidance explaining how to fix the contract if it's broken.
                           These are displayed after the contract's violations. (Optional.)
@@ -49,8 +49,8 @@ class PrivateModulesContract(Contract):
     packages_with_private_modules = fields.SetField(
         subfield=fields.ModuleExpressionField(), required=False
     )
-    ignore_imports = fields.SetField(subfield=fields.ImportExpressionField(), required=False)
-    unmatched_ignore_imports_alerting = fields.EnumField(
+    ignored_imports = fields.SetField(subfield=fields.ImportExpressionField(), required=False)
+    unmatched_ignored_imports_alerting = fields.EnumField(
         contract_utils.AlertLevel, default=contract_utils.AlertLevel.ERROR
     )
     broken_contract_guidance = fields.TextField(required=False)
@@ -75,8 +75,8 @@ class PrivateModulesContract(Contract):
     def check(self, graph: grimp.ImportGraph, verbose: bool) -> ContractCheck:
         import_removal = contract_utils.remove_ignored_imports_and_report(
             graph=graph,
-            ignore_imports=self.ignore_imports,  # type: ignore
-            unmatched_alerting=self.unmatched_ignore_imports_alerting,  # type: ignore
+            ignored_imports=self.ignored_imports,  # type: ignore
+            unmatched_alerting=self.unmatched_ignored_imports_alerting,  # type: ignore
         )
 
         modules_to_check = self._get_modules_to_check_imports_of(graph)

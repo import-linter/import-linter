@@ -150,3 +150,60 @@ class TestContractRegistry:
                 registry.get_contract_class(name)
         else:
             assert expected_result == registry.get_contract_class(name)
+
+
+class ContractWithIgnoredImports(MyContract):
+    ignored_imports = MyField(required=False)
+
+    def check(self, *args, **kwargs):
+        raise NotImplementedError
+
+
+class TestDeprecatedOptionNames:
+    def test_deprecated_name_populates_new_field_and_warns(self):
+        contract = ContractWithIgnoredImports(
+            name="c", session_options={}, contract_options={"foo": "a", "ignore_imports": "x"}
+        )
+
+        assert contract.ignored_imports == "x"
+        assert contract.deprecation_warnings == [
+            "The 'ignore_imports' option is deprecated. Use 'ignored_imports' instead."
+        ]
+
+    def test_new_name_does_not_warn(self):
+        contract = ContractWithIgnoredImports(
+            name="c", session_options={}, contract_options={"foo": "a", "ignored_imports": "x"}
+        )
+
+        assert contract.deprecation_warnings == []
+
+    def test_both_names_is_an_error(self):
+        with pytest.raises(InvalidContractOptions) as excinfo:
+            ContractWithIgnoredImports(
+                name="c",
+                session_options={},
+                contract_options={"foo": "a", "ignore_imports": "x", "ignored_imports": "y"},
+            )
+
+        assert "ignore_imports" in excinfo.value.errors
+
+    def test_deprecated_name_is_unrecognized_for_contracts_without_the_new_field(self):
+        with pytest.raises(InvalidContractOptions) as excinfo:
+            MyContract(
+                name="c", session_options={}, contract_options={"foo": "a", "ignore_imports": "x"}
+            )
+
+        assert "ignore_imports" in excinfo.value.errors
+
+    def test_errors_use_the_deprecated_name_the_user_supplied(self):
+        with pytest.raises(InvalidContractOptions) as excinfo:
+            ContractWithIgnoredImports(
+                name="c",
+                session_options={},
+                contract_options={
+                    "foo": "something invalid",
+                    "ignore_imports": "something invalid",
+                },
+            )
+
+        assert set(excinfo.value.errors) == {"foo", "ignore_imports"}

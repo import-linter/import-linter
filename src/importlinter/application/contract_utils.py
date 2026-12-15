@@ -31,7 +31,7 @@ class ImportRemoval:
 
 def remove_ignored_imports(
     graph: ImportGraph,
-    ignore_imports: Sequence[ImportExpression] | None,
+    ignored_imports: Sequence[ImportExpression] | None,
     unmatched_alerting: AlertLevel,
 ) -> list[str]:
     """
@@ -39,7 +39,7 @@ def remove_ignored_imports(
 
     Args:
         graph:              The graph that is being checked by a contract.
-        ignore_imports:     Any import expressions that indicate imports to ignore.
+        ignored_imports:     Any import expressions that indicate imports to ignore.
         unmatched_alerting: An AlertLevel that indicates how to handle any import expressions that
                             don't match any imports. AlertLevel.NONE will ignore them,
                             AlertLevel.WARN will warn for each one, and AlertLevel.ERROR will raise
@@ -48,13 +48,13 @@ def remove_ignored_imports(
     Returns:
         A list of any warnings to be surfaced to the user.
     """
-    import_removal = remove_ignored_imports_and_report(graph, ignore_imports, unmatched_alerting)
+    import_removal = remove_ignored_imports_and_report(graph, ignored_imports, unmatched_alerting)
     return list(import_removal.warnings)
 
 
 def remove_ignored_imports_and_report(
     graph: ImportGraph,
-    ignore_imports: Sequence[ImportExpression] | None,
+    ignored_imports: Sequence[ImportExpression] | None,
     unmatched_alerting: AlertLevel,
 ) -> ImportRemoval:
     """
@@ -65,7 +65,7 @@ def remove_ignored_imports_and_report(
 
     Args:
         graph:              The graph that is being checked by a contract.
-        ignore_imports:     Any import expressions that indicate imports to ignore.
+        ignored_imports:     Any import expressions that indicate imports to ignore.
         unmatched_alerting: An AlertLevel that indicates how to handle any import expressions that
                             don't match any imports. AlertLevel.NONE will ignore them,
                             AlertLevel.WARN will warn for each one, and AlertLevel.ERROR will raise
@@ -77,7 +77,7 @@ def remove_ignored_imports_and_report(
     """
     imports_to_remove: set[DirectImport] = set()
     unresolved_expressions = []
-    for import_expression in ignore_imports or []:
+    for import_expression in ignored_imports or []:
         matched_imports = graph.find_matching_direct_imports(
             import_expression=str(import_expression)
         )

@@ -46,12 +46,12 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
       packages).</td>
     </tr>
     <tr>
-      <td><code>ignore_imports</code></td>
+      <td><code>ignored_imports</code></td>
       <td>No</td>
       <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
     </tr>
     <tr>
-      <td><code>unmatched_ignore_imports_alerting</code></td>
+      <td><code>unmatched_ignored_imports_alerting</code></td>
       <td>No</td>
       <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
     </tr>
@@ -59,6 +59,16 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
       <td><code>broken_contract_guidance</code></td>
       <td>No</td>
       <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
+    </tr>
+    <tr>
+      <td><code>ignore_imports</code></td>
+      <td>No</td>
+      <td>Deprecated: use <code>ignored_imports</code> instead. See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
+    </tr>
+    <tr>
+      <td><code>unmatched_ignore_imports_alerting</code></td>
+      <td>No</td>
+      <td>Deprecated: use <code>unmatched_ignored_imports_alerting</code> instead. See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
     </tr>
   </tbody>
 </table>
@@ -93,7 +103,7 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
         foo.**.models
     allowed_importers =
         foo.colors.*
-    ignore_imports =
+    ignored_imports =
         foo.one.green -> foo.one.models
         foo.colors.red.bar -> foo.three.models
     as_packages = False
@@ -143,7 +153,7 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
     allowed_importers = [
         "foo.colors.*",
     ]
-    ignore_imports = [
+    ignored_imports = [
         "foo.one.green -> foo.one.models",
         "foo.colors.red.bar -> foo.three.models",
     ]
@@ -192,7 +202,7 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
     allowed_importers = [
         "foo.colors.*",
     ]
-    ignore_imports = [
+    ignored_imports = [
         "foo.one.green -> foo.one.models",
         "foo.colors.red.bar -> foo.three.models",
     ]

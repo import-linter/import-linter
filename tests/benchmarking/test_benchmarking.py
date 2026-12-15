@@ -341,7 +341,7 @@ class TestPublicAPIPattern:
             contract_options={
                 "protected_modules": ["mypkg.catalog"],
                 "allowed_importers": [],
-                "ignore_imports": [
+                "ignored_imports": [
                     # Public API
                     "** -> mypkg.catalog.api",
                 ],
@@ -357,7 +357,7 @@ class TestPublicAPIPattern:
                 "allow_indirect_imports": "True",
                 "source_modules": [source_modules],
                 "forbidden_modules": ["mypkg.catalog"],
-                "ignore_imports": [
+                "ignored_imports": [
                     # Public API
                     "** -> mypkg.catalog.api",
                     # Wildcard sources include the catalog's own modules, so allow imports within it.

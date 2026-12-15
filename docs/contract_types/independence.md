@@ -25,12 +25,12 @@ They do this by checking that there are no imports in any direction between the 
 Supports <a href="index.md#wildcards">wildcards</a>.</td>
     </tr>
     <tr>
-      <td><code>ignore_imports</code></td>
+      <td><code>ignored_imports</code></td>
       <td>No</td>
       <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
     </tr>
     <tr>
-      <td><code>unmatched_ignore_imports_alerting</code></td>
+      <td><code>unmatched_ignored_imports_alerting</code></td>
       <td>No</td>
       <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
     </tr>
@@ -38,6 +38,16 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
       <td><code>broken_contract_guidance</code></td>
       <td>No</td>
       <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
+    </tr>
+    <tr>
+      <td><code>ignore_imports</code></td>
+      <td>No</td>
+      <td>Deprecated: use <code>ignored_imports</code> instead. See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
+    </tr>
+    <tr>
+      <td><code>unmatched_ignore_imports_alerting</code></td>
+      <td>No</td>
+      <td>Deprecated: use <code>unmatched_ignored_imports_alerting</code> instead. See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
     </tr>
   </tbody>
 </table>
@@ -55,7 +65,7 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
         mypackage.foo
         mypackage.bar
         mypackage.baz
-    ignore_imports =
+    ignored_imports =
         mypackage.bar.green -> mypackage.utils
         mypackage.baz.blue -> mypackage.foo.purple
     ```
@@ -70,7 +80,7 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
         "mypackage.bar",
         "mypackage.baz",
     ]
-    ignore_imports = [
+    ignored_imports = [
         "mypackage.bar.green -> mypackage.utils",
         "mypackage.baz.blue -> mypackage.foo.purple",
     ]
@@ -86,7 +96,7 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
         "mypackage.bar",
         "mypackage.baz",
     ]
-    ignore_imports = [
+    ignored_imports = [
         "mypackage.bar.green -> mypackage.utils",
         "mypackage.baz.blue -> mypackage.foo.purple",
     ]

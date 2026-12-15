@@ -5,6 +5,8 @@
 * Validate the `include_external_packages` and `exclude_type_checking_imports` session options
   using case-insensitive `true`/`false` values. Invalid values now raise a configuration error
   instead of being silently treated as false.
+* Rename the `ignore_imports` contract option to `ignored_imports`, and `unmatched_ignore_imports_alerting` to
+  `unmatched_ignored_imports_alerting`. The old names still work but are deprecated, and produce a warning.
 * Reject import expressions containing more than one `->`, rather than silently accepting them as an expression that never matches.
 * Read INI configuration files (`setup.cfg`, `.importlinter`) as UTF-8 and report unreadable configuration files with a clear error message.
 * Add support for `importlinter.toml` configuration files.

@@ -26,7 +26,7 @@ from importlinter.application.user_options import InvalidUserOptions
                             "testpackage.high.blue",
                             "testpackage.high.green",
                         ],
-                        "ignore_imports": [
+                        "ignored_imports": [
                             "testpackage.utils -> testpackage.high.green",
                             "testpackage.*.blue.* -> testpackage.indirect.*",
                         ],
@@ -63,7 +63,7 @@ from importlinter.application.user_options import InvalidUserOptions
                             "testpackage.high.blue",
                             "testpackage.high.green",
                         ],
-                        "ignore_imports": [
+                        "ignored_imports": [
                             "testpackage.utils -> testpackage.high.green",
                             "testpackage.*.blue.* -> testpackage.indirect.*",
                         ],
@@ -85,7 +85,7 @@ from importlinter.application.user_options import InvalidUserOptions
                             "testpackage.high.blue",
                             "testpackage.high.green",
                         ],
-                        "ignore_imports": [
+                        "ignored_imports": [
                             "testpackage.utils -> testpackage.high.green",
                             "testpackage.*.blue.* -> testpackage.indirect.*",
                         ],

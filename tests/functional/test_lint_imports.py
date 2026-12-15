@@ -15,7 +15,7 @@ assets_directory = this_directory / ".." / "assets"
 
 testpackage_directory = assets_directory / "testpackage"
 multipleroots_directory = assets_directory / "multipleroots"
-unmatched_ignore_imports_directory = testpackage_directory / "unmatched_ignore_imports_alerting"
+unmatched_ignore_imports_directory = testpackage_directory / "unmatched_ignored_imports_alerting"
 namespace_packages_directory = assets_directory / "namespacepackages"
 cyclicpackage_directory = assets_directory / "cycles"
 privatemodules_directory = assets_directory / "privatemodules"

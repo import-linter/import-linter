@@ -41,12 +41,12 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
 Supports <a href="index.md#wildcards">wildcards</a>.</td>
     </tr>
     <tr>
-      <td><code>ignore_imports</code></td>
+      <td><code>ignored_imports</code></td>
       <td>No</td>
       <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
     </tr>
     <tr>
-      <td><code>unmatched_ignore_imports_alerting</code></td>
+      <td><code>unmatched_ignored_imports_alerting</code></td>
       <td>No</td>
       <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
     </tr>
@@ -54,6 +54,16 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
       <td><code>broken_contract_guidance</code></td>
       <td>No</td>
       <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
+    </tr>
+    <tr>
+      <td><code>ignore_imports</code></td>
+      <td>No</td>
+      <td>Deprecated: use <code>ignored_imports</code> instead. See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
+    </tr>
+    <tr>
+      <td><code>unmatched_ignore_imports_alerting</code></td>
+      <td>No</td>
+      <td>Deprecated: use <code>unmatched_ignored_imports_alerting</code> instead. See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
     </tr>
   </tbody>
 </table>
@@ -81,7 +91,7 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
     skip_descendants =
         mypackage.foo.purple
         mypackage.foo.**.orange
-    ignore_imports =
+    ignored_imports =
         mypackage.foo.blue.one -> mypackage.foo.green.two
     ```
 
@@ -107,7 +117,7 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
         "mypackage.foo.purple",
         "mypackage.foo.**.orange",
     ]
-    ignore_imports = [
+    ignored_imports = [
         "mypackage.foo.blue.one -> mypackage.foo.green.two",
     ]
     ```
@@ -133,7 +143,7 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
         "mypackage.foo.purple",
         "mypackage.foo.**.orange",
     ]
-    ignore_imports = [
+    ignored_imports = [
         "mypackage.foo.blue.one -> mypackage.foo.green.two",
     ]
     ```
@@ -181,4 +191,4 @@ Drilldown can be skipped for specific descendants using the `skip_descendants` a
 **Important:** neither the `depth` or `skip_descendants` options prevent deeper imports from being considered when
 analyzing children in earlier generations. So if `.blue.some.deep.module` imports `.green.another.deep.module`, that could still
 contribute to a cycle between `.blue` and `.green`, even if the `depth` is 0 or `.green.another` is listed
-as a skipped descendant. If you want to ignore an import altogether, use `ignore_imports` instead.
+as a skipped descendant. If you want to ignore an import altogether, use `ignored_imports` instead.

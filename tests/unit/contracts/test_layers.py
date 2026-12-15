@@ -1223,7 +1223,7 @@ class TestIgnoreImports:
     )
     def test_one_ignored_from_each_chain_means_contract_is_kept(self, expression):
         contract = self._build_contract(
-            ignore_imports=[
+            ignored_imports=[
                 expression,
                 "mypackage.utils.foo -> mypackage.utils.bar",
             ]
@@ -1236,7 +1236,7 @@ class TestIgnoreImports:
 
     def test_ignore_only_one_chain_should_fail_because_of_the_other(self):
         contract = self._build_contract(
-            ignore_imports=["mypackage.utils.bar -> mypackage.high.yellow.alpha"]
+            ignored_imports=["mypackage.utils.bar -> mypackage.high.yellow.alpha"]
         )
         graph = self._build_graph()
 
@@ -1265,7 +1265,7 @@ class TestIgnoreImports:
 
     def test_multiple_ignore_from_same_chain_should_not_error(self):
         contract = self._build_contract(
-            ignore_imports=[
+            ignored_imports=[
                 "mypackage.low.white.gamma -> mypackage.utils.foo",
                 "mypackage.utils.bar -> mypackage.high.yellow.alpha",
             ]
@@ -1303,7 +1303,7 @@ class TestIgnoreImports:
         ],
     )
     def test_ignore_from_nonexistent_importer_raises_missing_import(self, expression):
-        contract = self._build_contract(ignore_imports=[expression])
+        contract = self._build_contract(ignored_imports=[expression])
         graph = self._build_graph()
         message = f"No matches for ignored import {expression}."
 
@@ -1318,7 +1318,7 @@ class TestIgnoreImports:
         ],
     )
     def test_ignore_from_nonexistent_imported_raises_missing_import(self, expression):
-        contract = self._build_contract(ignore_imports=[expression])
+        contract = self._build_contract(ignored_imports=[expression])
         graph = self._build_graph()
         message = f"No matches for ignored import {expression}."
 
@@ -1327,7 +1327,7 @@ class TestIgnoreImports:
 
     def test_ignore_imports_tolerates_duplicates(self):
         contract = self._build_contract(
-            ignore_imports=[
+            ignored_imports=[
                 "mypackage.low.black -> mypackage.medium.orange",
                 "mypackage.utils.foo -> mypackage.utils.bar",
                 "mypackage.low.black -> mypackage.medium.orange",
@@ -1346,11 +1346,11 @@ class TestIgnoreImports:
             contract_options={
                 "containers": ["mypackage"],
                 "layers": ["high", "medium", "low"],
-                "ignore_imports": [
+                "ignored_imports": [
                     "mypackage.high -> mypackage.nonexistent.*",
                     "mypackage.high -> mypackage.nonexistent.foo",
                 ],
-                "unmatched_ignore_imports_alerting": "warn",
+                "unmatched_ignored_imports_alerting": "warn",
             },
         )
         graph = self._build_graph()
@@ -1418,14 +1418,14 @@ class TestIgnoreImports:
 
         return graph
 
-    def _build_contract(self, ignore_imports):
+    def _build_contract(self, ignored_imports):
         return LayersContract(
             name="Layer contract",
             session_options={"root_packages": ["mypackage"]},
             contract_options={
                 "containers": ["mypackage"],
                 "layers": ["high", "medium", "low"],
-                "ignore_imports": ignore_imports,
+                "ignored_imports": ignored_imports,
             },
         )
 

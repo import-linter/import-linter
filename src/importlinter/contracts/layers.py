@@ -135,11 +135,11 @@ class LayersContract(Contract):
                               to its parent package. The order is from higher to lower level layers.
                               TODO docs.
         - containers:         A list of the parent Modules of the layers. (Optional.)
-        - ignore_imports:     A set of ImportExpressions. These imports will be ignored: if the
+        - ignored_imports:     A set of ImportExpressions. These imports will be ignored: if the
                               import would cause a contract to be broken, adding it to the set will
                               cause the contract be kept instead. (Optional.)
-        - unmatched_ignore_imports_alerting:
-                              Decides how to report when the expression in the `ignore_imports` set
+        - unmatched_ignored_imports_alerting:
+                              Decides how to report when the expression in the `ignored_imports` set
                               is not found in the graph. Valid values are "none", "warn", "error".
                               (Optional, defaults to "error".)
         - exhaustive:         If True, check that the contract declares every possible layer in
@@ -155,8 +155,8 @@ class LayersContract(Contract):
 
     layers = fields.ListField(subfield=LayerField())
     containers = fields.ListField(subfield=fields.ModuleExpressionField(), required=False)
-    ignore_imports = fields.SetField(subfield=fields.ImportExpressionField(), required=False)
-    unmatched_ignore_imports_alerting = fields.EnumField(AlertLevel, default=AlertLevel.ERROR)
+    ignored_imports = fields.SetField(subfield=fields.ImportExpressionField(), required=False)
+    unmatched_ignored_imports_alerting = fields.EnumField(AlertLevel, default=AlertLevel.ERROR)
     exhaustive = fields.BooleanField(default=False)
     exhaustive_ignores = fields.SetField(subfield=fields.StringField(), required=False)
     broken_contract_guidance = fields.TextField(required=False)
@@ -195,8 +195,8 @@ class LayersContract(Contract):
     def check(self, graph: grimp.ImportGraph, verbose: bool) -> ContractCheck:
         import_removal = contract_utils.remove_ignored_imports_and_report(
             graph=graph,
-            ignore_imports=self.ignore_imports,  # type: ignore
-            unmatched_alerting=self.unmatched_ignore_imports_alerting,  # type: ignore
+            ignored_imports=self.ignored_imports,  # type: ignore
+            unmatched_alerting=self.unmatched_ignored_imports_alerting,  # type: ignore
         )
         self.all_module_tails = self._get_all_module_tails_from_layers(self.layers)  # type: ignore
 

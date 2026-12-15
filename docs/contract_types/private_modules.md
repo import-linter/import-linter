@@ -28,12 +28,12 @@ Supports <a href="index.md#wildcards">wildcards</a>.
     </td>
     </tr>
     <tr>
-      <td><code>ignore_imports</code></td>
+      <td><code>ignored_imports</code></td>
       <td>No</td>
       <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
     </tr>
     <tr>
-      <td><code>unmatched_ignore_imports_alerting</code></td>
+      <td><code>unmatched_ignored_imports_alerting</code></td>
       <td>No</td>
       <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
     </tr>
@@ -41,6 +41,16 @@ Supports <a href="index.md#wildcards">wildcards</a>.
       <td><code>broken_contract_guidance</code></td>
       <td>No</td>
       <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
+    </tr>
+    <tr>
+      <td><code>ignore_imports</code></td>
+      <td>No</td>
+      <td>Deprecated: use <code>ignored_imports</code> instead. See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
+    </tr>
+    <tr>
+      <td><code>unmatched_ignore_imports_alerting</code></td>
+      <td>No</td>
+      <td>Deprecated: use <code>unmatched_ignored_imports_alerting</code> instead. See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
     </tr>
   </tbody>
 </table>
@@ -60,7 +70,7 @@ Supports <a href="index.md#wildcards">wildcards</a>.
     name = Private modules in green
     type = private_modules
     packages_with_private_modules = foo.green
-    ignore_imports =
+    ignored_imports =
         foo.blue -> foo.green._private
     ```
 
@@ -77,7 +87,7 @@ Supports <a href="index.md#wildcards">wildcards</a>.
     name = "Private modules in green"
     type = "private_modules"
     packages_with_private_modules = ["foo.green"]
-    ignore_imports = [
+    ignored_imports = [
         "foo.blue -> foo.green._private",
     ]
     ```
@@ -94,7 +104,7 @@ Supports <a href="index.md#wildcards">wildcards</a>.
     name = "Private modules in green"
     type = "private_modules"
     packages_with_private_modules = ["foo.green"]
-    ignore_imports = [
+    ignored_imports = [
         "foo.blue -> foo.green._private",
     ]
     ```

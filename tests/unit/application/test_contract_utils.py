@@ -49,7 +49,7 @@ class TestRemoveIgnoredImports:
 
         warnings = remove_ignored_imports(
             graph=graph,
-            ignore_imports=[
+            ignored_imports=[
                 ImportExpression(
                     importer=ModuleExpression("mypackage.green"),
                     imported=ModuleExpression("mypackage.blue"),
@@ -82,7 +82,7 @@ class TestRemoveIgnoredImports:
         self, alert_level, expected_result
     ):
         graph = self._build_graph(self.DIRECT_IMPORTS)
-        ignore_imports = [
+        ignored_imports = [
             ImportExpression(
                 importer=ModuleExpression("mypackage.green"),
                 imported=ModuleExpression("mypackage.blue"),
@@ -103,7 +103,7 @@ class TestRemoveIgnoredImports:
 
         warnings = remove_ignored_imports(
             graph=graph,
-            ignore_imports=ignore_imports,
+            ignored_imports=ignored_imports,
             unmatched_alerting=alert_level,
         )
         assert graph.count_imports() == 1  # The three matching imports have been removed.
@@ -117,7 +117,7 @@ class TestRemoveIgnoredImports:
             "No matches for ignored import mypackage.nonexistent -> mypackage.blue."
         )
 
-        ignore_imports = [
+        ignored_imports = [
             ImportExpression(
                 importer=ModuleExpression("mypackage.green"),
                 imported=ModuleExpression("mypackage.blue"),
@@ -139,7 +139,7 @@ class TestRemoveIgnoredImports:
         with pytest.raises(MissingImport, match=str(expected_result)):
             remove_ignored_imports(
                 graph=graph,
-                ignore_imports=ignore_imports,
+                ignored_imports=ignored_imports,
                 unmatched_alerting=AlertLevel.ERROR,
             )
 
@@ -189,7 +189,7 @@ class TestRemoveIgnoredImportsAndReport:
 
         import_removal = remove_ignored_imports_and_report(
             graph=graph,
-            ignore_imports=[
+            ignored_imports=[
                 ImportExpression(
                     importer=ModuleExpression("mypackage.green"),
                     imported=ModuleExpression("mypackage.blue"),
@@ -235,7 +235,7 @@ class TestRemoveIgnoredImportsAndReport:
         self, alert_level, expected_result
     ):
         graph = self._build_graph(self.DIRECT_IMPORTS)
-        ignore_imports = [
+        ignored_imports = [
             ImportExpression(
                 importer=ModuleExpression("mypackage.green"),
                 imported=ModuleExpression("mypackage.blue"),
@@ -256,7 +256,7 @@ class TestRemoveIgnoredImportsAndReport:
 
         import_removal = remove_ignored_imports_and_report(
             graph=graph,
-            ignore_imports=ignore_imports,
+            ignored_imports=ignored_imports,
             unmatched_alerting=alert_level,
         )
         assert graph.count_imports() == 1  # The three matching imports have been removed.
@@ -274,7 +274,7 @@ class TestRemoveIgnoredImportsAndReport:
             "No matches for ignored import mypackage.nonexistent -> mypackage.blue."
         )
 
-        ignore_imports = [
+        ignored_imports = [
             ImportExpression(
                 importer=ModuleExpression("mypackage.green"),
                 imported=ModuleExpression("mypackage.blue"),
@@ -296,7 +296,7 @@ class TestRemoveIgnoredImportsAndReport:
         with pytest.raises(MissingImport, match=str(expected_result)):
             remove_ignored_imports_and_report(
                 graph=graph,
-                ignore_imports=ignore_imports,
+                ignored_imports=ignored_imports,
                 unmatched_alerting=AlertLevel.ERROR,
             )
 

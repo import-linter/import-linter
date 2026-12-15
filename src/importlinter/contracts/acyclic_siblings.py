@@ -39,8 +39,8 @@ class AcyclicSiblingsContract(Contract):
     ancestors = fields.SetField(subfield=fields.ModuleExpressionField())
     depth = fields.IntegerField(minimum=0, default=DEFAULT_DEPTH)
     skip_descendants = fields.SetField(subfield=fields.ModuleExpressionField(), required=False)
-    ignore_imports = fields.SetField(subfield=fields.ImportExpressionField(), required=False)
-    unmatched_ignore_imports_alerting = fields.EnumField(AlertLevel, default=AlertLevel.ERROR)
+    ignored_imports = fields.SetField(subfield=fields.ImportExpressionField(), required=False)
+    unmatched_ignored_imports_alerting = fields.EnumField(AlertLevel, default=AlertLevel.ERROR)
     broken_contract_guidance = fields.TextField(required=False)
 
     def check(self, graph: grimp.ImportGraph, verbose: bool) -> ContractCheck:
@@ -51,8 +51,8 @@ class AcyclicSiblingsContract(Contract):
 
         import_removal = contract_utils.remove_ignored_imports_and_report(
             graph=graph,
-            ignore_imports=self.ignore_imports,  # type: ignore
-            unmatched_alerting=self.unmatched_ignore_imports_alerting,  # type: ignore
+            ignored_imports=self.ignored_imports,  # type: ignore
+            unmatched_alerting=self.unmatched_ignored_imports_alerting,  # type: ignore
         )
 
         cycle_breakers_by_package: dict[str, set[Import]] = {}

@@ -126,7 +126,7 @@ class TestAcyclicSiblingsContractCheck:
     )
 
     @pytest.mark.parametrize(
-        "ancestors, depth, skip_descendants, ignore_imports, expected",
+        "ancestors, depth, skip_descendants, ignored_imports, expected",
         (
             (
                 ["pkg"],
@@ -221,13 +221,13 @@ class TestAcyclicSiblingsContractCheck:
             ),
         ),
     )
-    def test_with_cycles(self, ancestors, depth, skip_descendants, ignore_imports, expected):
+    def test_with_cycles(self, ancestors, depth, skip_descendants, ignored_imports, expected):
         graph = _build_acyclic_graph()
         contract = _build_contract(
             ancestors=ancestors,
             skip_descendants=skip_descendants,
             depth=depth,
-            ignore_imports=ignore_imports,
+            ignored_imports=ignored_imports,
         )
         # Add cycles.
         for importer, imported in (
@@ -317,7 +317,7 @@ def _build_contract(
     ancestors: list[str] | None = None,
     skip_descendants: list[str] | None = None,
     depth: str = "",
-    ignore_imports: list[str] | None = None,
+    ignored_imports: list[str] | None = None,
     broken_contract_guidance: str | None = None,
 ) -> AcyclicSiblingsContract:
     contract_options: dict[str, list[str] | str] = {"ancestors": ancestors or ["pkg"]}
@@ -325,8 +325,8 @@ def _build_contract(
         contract_options["skip_descendants"] = skip_descendants
     if depth:
         contract_options["depth"] = depth
-    if ignore_imports:
-        contract_options["ignore_imports"] = ignore_imports
+    if ignored_imports:
+        contract_options["ignored_imports"] = ignored_imports
     if broken_contract_guidance:
         contract_options["broken_contract_guidance"] = broken_contract_guidance
     return AcyclicSiblingsContract(

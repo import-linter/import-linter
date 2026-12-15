@@ -11,6 +11,14 @@ from . import fields
 COMMON_CONTRACT_OPTIONS = frozenset({"id", "name", "type"})
 
 
+# Contract options that have been renamed, mapped to their replacements. The old names are still
+# accepted, with a deprecation warning, for any contract that has a field with the new name.
+DEPRECATED_OPTION_NAMES = {
+    "ignore_imports": "ignored_imports",
+    "unmatched_ignore_imports_alerting": "unmatched_ignored_imports_alerting",
+}
+
+
 class Contract(abc.ABC):
     def __init__(
         self,
@@ -20,9 +28,37 @@ class Contract(abc.ABC):
     ) -> None:
         self.name = name
         self.session_options = session_options
-        self.contract_options = contract_options
+        self.deprecation_warnings: list[str] = []
+        # Maps the new name of each renamed option to the deprecated name the user supplied, so
+        # that errors can be reported against the name they actually used.
+        self._deprecated_names_used: dict[str, str] = {}
+        self.contract_options = self._rename_deprecated_options(contract_options)
 
         self._populate_fields()
+
+    def _rename_deprecated_options(self, contract_options: dict[str, Any]) -> dict[str, Any]:
+        """
+        Return the contract options with any deprecated option names replaced by the new names,
+        recording a deprecation warning for each.
+
+        Raises:
+            InvalidContractOptions if both the old and new name of an option are supplied.
+        """
+        field_names = set(self._get_field_names())
+        renamed = dict(contract_options)
+        for old_name, new_name in DEPRECATED_OPTION_NAMES.items():
+            if old_name not in renamed or new_name not in field_names:
+                continue
+            if new_name in renamed:
+                raise InvalidContractOptions(
+                    {old_name: f"Deprecated; it cannot be used together with '{new_name}'."}
+                )
+            renamed[new_name] = renamed.pop(old_name)
+            self._deprecated_names_used[new_name] = old_name
+            self.deprecation_warnings.append(
+                f"The '{old_name}' option is deprecated. Use '{new_name}' instead."
+            )
+        return renamed
 
     def _populate_fields(self) -> None:
         """
@@ -56,9 +92,12 @@ class Contract(abc.ABC):
         errors.update(self.__class__._get_unrecognized_option_errors(self.contract_options))
 
         if errors:
-            raise InvalidContractOptions(errors)
+            raise InvalidContractOptions(self._use_deprecated_names(errors))
 
         self.validate()
+
+    def _use_deprecated_names(self, errors: dict[str, str]) -> dict[str, str]:
+        return {self._deprecated_names_used.get(name, name): msg for name, msg in errors.items()}
 
     def validate(self) -> None:
         """

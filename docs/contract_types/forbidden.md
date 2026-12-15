@@ -54,12 +54,12 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
       packages).</td>
     </tr>
     <tr>
-      <td><code>ignore_imports</code></td>
+      <td><code>ignored_imports</code></td>
       <td>No</td>
       <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
     </tr>
     <tr>
-      <td><code>unmatched_ignore_imports_alerting</code></td>
+      <td><code>unmatched_ignored_imports_alerting</code></td>
       <td>No</td>
       <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
     </tr>
@@ -67,6 +67,16 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
       <td><code>broken_contract_guidance</code></td>
       <td>No</td>
       <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
+    </tr>
+    <tr>
+      <td><code>ignore_imports</code></td>
+      <td>No</td>
+      <td>Deprecated: use <code>ignored_imports</code> instead. See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
+    </tr>
+    <tr>
+      <td><code>unmatched_ignore_imports_alerting</code></td>
+      <td>No</td>
+      <td>Deprecated: use <code>unmatched_ignored_imports_alerting</code> instead. See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
     </tr>
   </tbody>
 </table>
@@ -91,7 +101,7 @@ Here's a relatively simple contract that includes multiple source and forbidden 
     forbidden_modules =
       foo.four
       foo.five.green
-    ignore_imports =
+    ignored_imports =
       foo.one.green -> foo.utils
       foo.two -> foo.four
     ```
@@ -114,7 +124,7 @@ Here's a relatively simple contract that includes multiple source and forbidden 
         "foo.four",
         "foo.five.green",
     ]
-    ignore_imports = [
+    ignored_imports = [
         "foo.one.green -> foo.utils",
         "foo.two -> foo.four",
     ]
@@ -137,7 +147,7 @@ Here's a relatively simple contract that includes multiple source and forbidden 
         "foo.four",
         "foo.five.green",
     ]
-    ignore_imports = [
+    ignored_imports = [
         "foo.one.green -> foo.utils",
         "foo.two -> foo.four",
     ]
@@ -164,7 +174,7 @@ As long as `include_external_packages` is true, you can forbid imports of extern
       foo.three
       django
       requests
-    ignore_imports =
+    ignored_imports =
       foo.one.green -> sqlalchemy
     ```
 
@@ -187,7 +197,7 @@ As long as `include_external_packages` is true, you can forbid imports of extern
         "django",
         "requests",
     ]
-    ignore_imports = [
+    ignored_imports = [
         "foo.one.green -> sqlalchemy",
     ]
     ```
@@ -210,7 +220,7 @@ As long as `include_external_packages` is true, you can forbid imports of extern
         "django",
         "requests",
     ]
-    ignore_imports = [
+    ignored_imports = [
         "foo.one.green -> sqlalchemy",
     ]
     ```

@@ -30,13 +30,13 @@ class ForbiddenContract(Contract):
     Configuration options:
         - source_modules:    A set of Modules that should not import the forbidden modules.
         - forbidden_modules: A set of Modules that should not be imported by the source modules.
-        - ignore_imports:    A set of ImportExpressions. These imports will be ignored if the import
+        - ignored_imports:    A set of ImportExpressions. These imports will be ignored if the import
                              would cause a contract to be broken, adding it to the set will cause
                              the contract be kept instead. (Optional.)
         - allow_indirect_imports:  Whether to allow indirect imports to forbidden modules.
                              "True" or "true" will be treated as True. (Optional.)
-        - unmatched_ignore_imports_alerting: Decides how to report when the expression in the
-                             `ignore_imports` set is not found in the graph. Valid values are
+        - unmatched_ignored_imports_alerting: Decides how to report when the expression in the
+                             `ignored_imports` set is not found in the graph. Valid values are
                              "none", "warn", "error". Default value is "error".
         - as_packages:       Whether to treat the source and forbidden modules as packages. If
                              False, each of the modules passed in will be treated as a module
@@ -51,9 +51,9 @@ class ForbiddenContract(Contract):
 
     source_modules = fields.SetField(subfield=fields.ModuleExpressionField())
     forbidden_modules = fields.SetField(subfield=fields.ModuleExpressionField())
-    ignore_imports = fields.SetField(subfield=fields.ImportExpressionField(), required=False)
+    ignored_imports = fields.SetField(subfield=fields.ImportExpressionField(), required=False)
     allow_indirect_imports = fields.BooleanField(required=False, default=False)
-    unmatched_ignore_imports_alerting = fields.EnumField(AlertLevel, default=AlertLevel.ERROR)
+    unmatched_ignored_imports_alerting = fields.EnumField(AlertLevel, default=AlertLevel.ERROR)
     as_packages = fields.BooleanField(required=False, default=True)
     broken_contract_guidance = fields.TextField(required=False)
 
@@ -63,8 +63,8 @@ class ForbiddenContract(Contract):
 
         import_removal = contract_utils.remove_ignored_imports_and_report(
             graph=graph,
-            ignore_imports=self.ignore_imports,  # type: ignore
-            unmatched_alerting=self.unmatched_ignore_imports_alerting,  # type: ignore
+            ignored_imports=self.ignored_imports,  # type: ignore
+            unmatched_alerting=self.unmatched_ignored_imports_alerting,  # type: ignore
         )
 
         source_modules = list(
