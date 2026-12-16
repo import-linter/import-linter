@@ -2,25 +2,39 @@
 
 ## latest
 
-* Validate the `include_external_packages` and `exclude_type_checking_imports` session options
-  using case-insensitive `true`/`false` values. Invalid values now raise a configuration error
-  instead of being silently treated as false.
-* Rename the `ignore_imports` contract option to `ignored_imports`, and `unmatched_ignore_imports_alerting` to
-  `unmatched_ignored_imports_alerting`. The old names still work but are deprecated, and produce a warning.
-* Add an `allowed_imports` option to `forbidden` contracts, for imports that are part of the intended design.
-  Unlike `ignored_imports`, these are not reported as ignored in the output.
-* Reject import expressions containing more than one `->`, rather than silently accepting them as an expression that never matches.
-* Read INI configuration files (`setup.cfg`, `.importlinter`) as UTF-8 and report unreadable configuration files with a clear error message.
-* Add support for `importlinter.toml` configuration files.
-* Speed up `forbidden` contracts with many more source modules than forbidden modules.
+### All contracts
+
+  * Rename the following contract options:
+  
+    - `ignore_imports` is now `ignored_imports`.
+    - `unmatched_ignore_imports_alerting` is now `unmatched_ignored_imports_alerting`.
+  
+    The old names still work but are deprecated.
+
+### Forbidden contracts
+
+* Add an `allowed_imports` option to `forbidden` contracts, to indicate imports that are part of the intended design.
 * Tighten up the handling of overlapping source and forbidden modules in `forbidden` contracts.
   Previously, pairs of source and forbidden packages that overlapped weren't checked at all;
   now they are checked, with the exception of imports within the overlapping package.
   **This may cause an existing contract to break,** but this is likely to be because it is now correctly surfacing
   violations that the contract was intended to catch.
   See [overlapping packages](contract_types/forbidden.md#overlapping-packages) for the new behavior.
+* Speed up checking of `forbidden` contracts that have many more source modules than forbidden modules.
+
+### Custom contract types
+
 * Recommend that custom contract types accept `**kwargs` in their `check` method, so that future versions can pass
   additional arguments without breaking them. Built-in contracts now accept `**kwargs`.
+
+### Configuration parsing
+
+* Read INI configuration files (`setup.cfg`, `.importlinter`) as UTF-8 and report unreadable configuration files with a clear error message.
+* Add support for `importlinter.toml` configuration files.
+* Reject import expressions containing more than one `->`, rather than silently accepting them as an expression that never matches.
+* Validate the `include_external_packages` and `exclude_type_checking_imports` session options
+  using case-insensitive `true`/`false` values. Invalid values now raise a configuration error
+  instead of being silently treated as false.
 
 ## 2.17 (2026-11-18)
 
