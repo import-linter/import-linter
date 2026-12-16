@@ -15,6 +15,7 @@
   **This may cause an existing contract to break,** but this is likely to be because it is now correctly surfacing
   violations that the contract was intended to catch.
   See [overlapping packages](contract_types/forbidden.md#overlapping-packages) for the new behavior.
+* Add `--warn-slower-than` option to warn about contracts that are slow to check.
 
 ## 2.17 (2026-11-18)
 

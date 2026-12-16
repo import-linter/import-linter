@@ -56,6 +56,7 @@ def lint_imports(
     no_logo: bool = False,
     verbose: bool = False,
     config_filenames: Sequence[str] = (),
+    warn_slower_than: float | None = None,
 ) -> bool:
     """
     Analyse whether a Python package follows a set of contracts, and report on the results.
@@ -76,6 +77,8 @@ def lint_imports(
                             independently, and an import graph is only built once for each
                             distinct graph configuration. If config_filename is also supplied,
                             it is treated as the first file.
+        warn_slower_than:   if supplied, warn about any contract that takes longer than this
+                            many seconds to check. This doesn't affect the result.
 
     Returns:
         True if the linting passed, False if it didn't.
@@ -90,7 +93,12 @@ def lint_imports(
             _validate_contracts_present(config_source)
         _register_built_in_contract_types()
         report = _create_report_from_sources(
-            config_sources, limit_to_contracts, cache_dir, show_timings, verbose
+            config_sources,
+            limit_to_contracts,
+            cache_dir,
+            show_timings,
+            verbose,
+            warn_slower_than=warn_slower_than,
         )
     except Exception as e:
         if is_debug_mode:
@@ -304,6 +312,7 @@ def _create_report_from_sources(
     cache_dir: str | None | type[NotSupplied] = NotSupplied,
     show_timings: bool = False,
     verbose: bool = False,
+    warn_slower_than: float | None = None,
 ) -> Report:
     """
     Check the contracts from one or more config sources, returning a report on the results.
@@ -385,6 +394,7 @@ def _create_report_from_sources(
             for config_source, contract_options in selected_contracts
         ],
         verbose=verbose,
+        warn_slower_than=warn_slower_than,
     )
 
 
@@ -514,6 +524,7 @@ def _check_contracts(
     report: Report,
     contracts_to_check: list[tuple[type[Contract], dict[str, Any], dict[str, Any], ImportGraph]],
     verbose: bool,
+    warn_slower_than: float | None = None,
 ) -> Report:
     """
     Check each contract against its graph, adding the results to the report.
@@ -521,6 +532,8 @@ def _check_contracts(
     Args:
         contracts_to_check: (contract class, contract options, session options, graph) for
                             each contract.
+        warn_slower_than:   if supplied, add a warning to any contract that takes longer than
+                            this many seconds to check.
     """
     contract_checking_progress = _get_contract_checking_progress(verbose)
     with contract_checking_progress:
@@ -550,6 +563,11 @@ def _check_contracts(
                     copy_of_graph = deepcopy(graph)
                     check = contract.check(copy_of_graph, verbose=verbose)
                 duration_ms = timer.duration_in_ms
+                if warn_slower_than is not None and duration_ms > warn_slower_than * 1000:
+                    check.warnings.append(
+                        f"Slow to check: took {format_duration(duration_ms)}, "
+                        f"longer than the {warn_slower_than:g}s threshold."
+                    )
                 report.add_contract_check(contract, check, duration=duration_ms)
                 if verbose:
                     rendering.render_contract_result_line(contract, check, duration=duration_ms)
