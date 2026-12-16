@@ -257,6 +257,96 @@ class TestForbiddenContract:
         check = contract.check(graph=graph, verbose=False)
         assert check.kept
 
+    @pytest.mark.parametrize("as_packages", (False, True))
+    def test_allowed_imports_are_allowed_and_not_counted_as_ignored(self, as_packages: bool):
+        graph = self._build_graph()
+        contract = self._build_contract(
+            forbidden_modules=("mypackage.blue", "mypackage.yellow"),
+            allowed_imports=("mypackage.three -> mypackage.green",),
+            ignored_imports=("mypackage.utils -> mypackage.purple",),
+            as_packages=as_packages,
+        )
+
+        check = contract.check(graph=graph, verbose=False)
+
+        assert check.kept
+        assert check.ignored_import_count == 1
+
+    def test_import_that_is_both_allowed_and_ignored_is_counted_as_ignored(self):
+        graph = self._build_graph()
+        contract = self._build_contract(
+            forbidden_modules=("mypackage.blue", "mypackage.yellow"),
+            allowed_imports=("mypackage.three -> mypackage.green",),
+            ignored_imports=("mypackage.three -> mypackage.green",),
+        )
+
+        check = contract.check(graph=graph, verbose=False)
+
+        assert check.kept
+        assert check.ignored_import_count == 1
+
+    @pytest.mark.parametrize("alerting", ("none", "warn", "error"))
+    def test_unmatched_allowed_imports_are_not_reported(self, alerting: str):
+        graph = self._build_graph()
+        contract = ForbiddenContract(
+            name="Forbid contract",
+            session_options={"root_packages": ["mypackage"]},
+            contract_options={
+                "source_modules": ("mypackage.one",),
+                "forbidden_modules": "mypackage.purple",
+                "allowed_imports": ["mypackage.one -> mypackage.nonexistent"],
+                "unmatched_ignored_imports_alerting": alerting,
+            },
+        )
+
+        contract_check = contract.check(graph=graph, verbose=False)
+
+        assert contract_check.warnings == []
+
+    def test_verbose_output_lists_match_counts_for_allowed_and_ignored_imports(self, capsys):
+        graph = self._build_graph()
+        contract = self._build_contract(
+            forbidden_modules=("mypackage.blue", "mypackage.yellow"),
+            allowed_imports=(
+                "mypackage.three -> mypackage.green",
+                "mypackage.three -> mypackage.nonexistent",
+            ),
+            ignored_imports=("mypackage.utils -> mypackage.purple",),
+        )
+
+        contract.check(graph=graph, verbose=True)
+
+        output = capsys.readouterr().out
+        assert "Allowed imports:" in output
+        assert "mypackage.three -> mypackage.green (1 matching import)" in output
+        assert "mypackage.three -> mypackage.nonexistent (0 matching imports)" in output
+        assert "Ignored imports:" in output
+        assert "mypackage.utils -> mypackage.purple (1 matching import)" in output
+
+    def test_verbose_match_counts_for_allowed_and_ignored_imports_are_independent(self, capsys):
+        graph = self._build_graph()
+        contract = self._build_contract(
+            forbidden_modules=("mypackage.blue", "mypackage.yellow"),
+            allowed_imports=("mypackage.three -> mypackage.green",),
+            ignored_imports=("mypackage.three -> mypackage.green",),
+        )
+
+        contract.check(graph=graph, verbose=True)
+
+        output = capsys.readouterr().out
+        assert output.count("mypackage.three -> mypackage.green (1 matching import)") == 2
+
+    def test_non_verbose_output_does_not_list_imports(self, capsys):
+        graph = self._build_graph()
+        contract = self._build_contract(
+            forbidden_modules=("mypackage.blue", "mypackage.yellow"),
+            allowed_imports=("mypackage.three -> mypackage.green",),
+        )
+
+        contract.check(graph=graph, verbose=False)
+
+        assert "Allowed imports" not in capsys.readouterr().out
+
     def test_wildcards_in_source_modules_are_resolved(self):
         graph = self._build_graph()
         contract = self._build_contract(
@@ -937,6 +1027,7 @@ class TestForbiddenContract:
         self,
         forbidden_modules,
         ignored_imports=None,
+        allowed_imports=None,
         include_external_packages=False,
         allow_indirect_imports=None,
         source_modules=None,
@@ -952,6 +1043,8 @@ class TestForbiddenContract:
             "forbidden_modules": forbidden_modules,
             "ignored_imports": ignored_imports or [],
         }
+        if allowed_imports is not None:
+            contract_options["allowed_imports"] = allowed_imports
 
         if allow_indirect_imports is not None:
             contract_options["allow_indirect_imports"] = (

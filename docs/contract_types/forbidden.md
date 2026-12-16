@@ -54,6 +54,22 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
       packages).</td>
     </tr>
     <tr>
+      <td><code>allowed_imports</code></td>
+      <td>No</td>
+      <td>A list of imports that are exceptions to the rule, each in the form <code>foo.importer -> bar.imported</code>.
+        These imports are ignored in exactly the same way as <code>ignored_imports</code>, except they indicate
+        imports that are part of the design rather than technical debt.
+        <br><br>
+        To capture problematic imports, use <code>ignored_imports</code> instead. 
+        <br><br>
+        Supports <a href="index.md#wildcards">wildcards</a>. Expressions that don't match any imports are ignored.
+      <br><br>
+      <code>allowed_imports</code> and <code>ignored_imports</code> are assessed independently: an import that matches
+      both is still counted as an ignored import.
+      <br><br>
+      </td>
+    </tr>
+    <tr>
       <td><code>ignored_imports</code></td>
       <td>No</td>
       <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
@@ -61,7 +77,8 @@ Supports <a href="index.md#wildcards">wildcards</a>.</td>
     <tr>
       <td><code>unmatched_ignored_imports_alerting</code></td>
       <td>No</td>
-      <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>
+      <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>. Does not apply to
+      <code>allowed_imports</code>.</td>
     </tr>
     <tr>
       <td><code>broken_contract_guidance</code></td>
@@ -101,9 +118,6 @@ Here's a relatively simple contract that includes multiple source and forbidden 
     forbidden_modules =
       foo.four
       foo.five.green
-    ignored_imports =
-      foo.one.green -> foo.utils
-      foo.two -> foo.four
     ```
 
 === "pyproject.toml"
@@ -124,10 +138,6 @@ Here's a relatively simple contract that includes multiple source and forbidden 
         "foo.four",
         "foo.five.green",
     ]
-    ignored_imports = [
-        "foo.one.green -> foo.utils",
-        "foo.two -> foo.four",
-    ]
     ```
 
 === "importlinter.toml"
@@ -147,11 +157,103 @@ Here's a relatively simple contract that includes multiple source and forbidden 
         "foo.four",
         "foo.five.green",
     ]
+    ```
+
+#### Allowed and ignored imports
+
+Imports can be excluded from the checks by listing them in `allowed_imports` or `ignored_imports`.
+
+Use `allowed_imports` for imports that are part of the intended design, and `ignored_imports` for known
+violations that you intend to fix later. While these have an identical effect on whether a contract passes or fails,
+they allow you to differentiate between design choices and technical debt.  
+
+!!! warning "Unmatched import expressions"
+
+    If an import expression doesn't match any imports, the behavior depends on which option it's in:
+     
+    - `ignored_imports`: the linter will error. This behavior can be changed using `unmatched_ignored_imports_alerting`.
+    - `allowed_imports`: no warning or error will be output. This behavior can't be changed.
+    
+    If you want to troubleshoot if expressions are being matched, run the linter in [verbose mode](../get_started/run.md#verbose-mode).
+
+=== "INI"
+
+    ```ini hl_lines="13-16"
+    [importlinter]
+    root_packages =
+        blue
+        green
+
+    [importlinter:contract:my-forbidden-contract]
+    name = My forbidden contract
+    type = forbidden
+    source_modules =
+      blue
+    forbidden_modules =
+      green
+    allowed_imports =
+      blue.** -> green.api
+    ignored_imports =
+      blue.bad -> green.**
+    ```
+
+=== "pyproject.toml"
+
+    ```toml hl_lines="16-21"
+    [tool.importlinter]
+    root_packages = [
+        "blue",
+        "green",
+    ]
+
+    [[tool.importlinter.contracts]]
+    name = "My forbidden contract"
+    type = "forbidden"
+    source_modules = [
+        "blue",
+    ]
+    forbidden_modules = [
+        "green",
+    ]
+    allowed_imports = [
+        "blue.** -> green.api",
+    ]
     ignored_imports = [
-        "foo.one.green -> foo.utils",
-        "foo.two -> foo.four",
+        "blue.bad -> green.**",
     ]
     ```
+
+=== "importlinter.toml"
+
+    ```toml hl_lines="15-20"
+    root_packages = [
+        "blue",
+        "green",
+    ]
+
+    [[contracts]]
+    name = "My forbidden contract"
+    type = "forbidden"
+    source_modules = [
+        "blue",
+    ]
+    forbidden_modules = [
+        "green",
+    ]
+    allowed_imports = [
+        "blue.** -> green.api",
+    ]
+    ignored_imports = [
+        "blue.bad -> green.**",
+    ]
+    ```
+
+The number of imports that match the expressions in `ignored_imports` will be printed alongside the
+contract check when you run the linter, for example:
+
+```text
+My forbidden contract KEPT (8 ignored imports)
+```
 
 #### Forbidding imports of external packages
 
@@ -174,8 +276,6 @@ As long as `include_external_packages` is true, you can forbid imports of extern
       foo.three
       django
       requests
-    ignored_imports =
-      foo.one.green -> sqlalchemy
     ```
 
 === "pyproject.toml"
@@ -197,9 +297,6 @@ As long as `include_external_packages` is true, you can forbid imports of extern
         "django",
         "requests",
     ]
-    ignored_imports = [
-        "foo.one.green -> sqlalchemy",
-    ]
     ```
 
 === "importlinter.toml"
@@ -219,9 +316,6 @@ As long as `include_external_packages` is true, you can forbid imports of extern
         "foo.three",
         "django",
         "requests",
-    ]
-    ignored_imports = [
-        "foo.one.green -> sqlalchemy",
     ]
     ```
 

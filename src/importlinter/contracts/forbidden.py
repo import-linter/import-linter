@@ -12,7 +12,7 @@ from importlinter.configuration import settings
 from importlinter.domain import fields
 from importlinter.domain.contract import Contract, ContractCheck
 from importlinter.domain.helpers import module_expressions_to_modules
-from importlinter.domain.imports import Module
+from importlinter.domain.imports import ImportExpression, Module
 
 from ._common import format_line_numbers
 
@@ -31,14 +31,20 @@ class ForbiddenContract(Contract):
     Configuration options:
         - source_modules:    A set of Modules that should not import the forbidden modules.
         - forbidden_modules: A set of Modules that should not be imported by the source modules.
-        - ignored_imports:    A set of ImportExpressions. These imports will be ignored if the import
+        - allowed_imports:   A set of ImportExpressions. These imports are part of the intended
+                             design, so are allowed even though they would otherwise break the
+                             contract. Expressions that don't match any imports are not reported.
+                             (Optional.)
+        - ignored_imports:   A set of ImportExpressions. These imports will be ignored if the import
                              would cause a contract to be broken, adding it to the set will cause
-                             the contract be kept instead. (Optional.)
+                             the contract be kept instead. Unlike allowed imports, they are counted
+                             in the output as ignored imports. (Optional.)
         - allow_indirect_imports:  Whether to allow indirect imports to forbidden modules.
                              "True" or "true" will be treated as True. (Optional.)
         - unmatched_ignored_imports_alerting: Decides how to report when the expression in the
-                             `ignored_imports` set is not found in the graph. Valid values are
-                             "none", "warn", "error". Default value is "error".
+                             `ignored_imports` set is not found in the graph. Valid
+                             values are "none", "warn", "error". Default value is "error". This does
+                             not apply to `allowed_imports`: it's fine for those not to match.
         - as_packages:       Whether to treat the source and forbidden modules as packages. If
                              False, each of the modules passed in will be treated as a module
                              rather than a package. Default behaviour is True (treat modules as
@@ -52,6 +58,7 @@ class ForbiddenContract(Contract):
 
     source_modules = fields.SetField(subfield=fields.ModuleExpressionField())
     forbidden_modules = fields.SetField(subfield=fields.ModuleExpressionField())
+    allowed_imports = fields.SetField(subfield=fields.ImportExpressionField(), required=False)
     ignored_imports = fields.SetField(subfield=fields.ImportExpressionField(), required=False)
     allow_indirect_imports = fields.BooleanField(required=False, default=False)
     unmatched_ignored_imports_alerting = fields.EnumField(AlertLevel, default=AlertLevel.ERROR)
@@ -62,11 +69,14 @@ class ForbiddenContract(Contract):
         is_kept = True
         invalid_chains = []
 
-        import_removal = contract_utils.remove_ignored_imports_and_report(
+        import_removal = contract_utils.remove_allowed_and_ignored_imports(
             graph=graph,
+            allowed_imports=self.allowed_imports,  # type: ignore
             ignored_imports=self.ignored_imports,  # type: ignore
             unmatched_alerting=self.unmatched_ignored_imports_alerting,  # type: ignore
         )
+        self._print_match_counts("Allowed imports", import_removal.allowed_match_counts, verbose)
+        self._print_match_counts("Ignored imports", import_removal.ignored_match_counts, verbose)
 
         source_modules = list(
             module_expressions_to_modules(
@@ -325,6 +335,20 @@ class ForbiddenContract(Contract):
                         pair_names.add((ancestor_or_self, forbidden_name))
 
         return [(Module(source), Module(forbidden)) for source, forbidden in sorted(pair_names)]
+
+    @staticmethod
+    def _print_match_counts(
+        title: str,
+        match_counts: Iterable[tuple[ImportExpression, int]],
+        verbose: bool,
+    ) -> None:
+        match_counts = list(match_counts)
+        if not match_counts:
+            return
+        output.verbose_print(verbose, f"{title}:")
+        for expression, count in match_counts:
+            noun = "import" if count == 1 else "imports"
+            output.verbose_print(verbose, f"  {expression} ({count} matching {noun})")
 
     def _get_direct_chains(
         self,

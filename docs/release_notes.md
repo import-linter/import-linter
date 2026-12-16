@@ -7,6 +7,8 @@
   instead of being silently treated as false.
 * Rename the `ignore_imports` contract option to `ignored_imports`, and `unmatched_ignore_imports_alerting` to
   `unmatched_ignored_imports_alerting`. The old names still work but are deprecated, and produce a warning.
+* Add an `allowed_imports` option to `forbidden` contracts, for imports that are part of the intended design.
+  Unlike `ignored_imports`, these are not reported as ignored in the output.
 * Reject import expressions containing more than one `->`, rather than silently accepting them as an expression that never matches.
 * Read INI configuration files (`setup.cfg`, `.importlinter`) as UTF-8 and report unreadable configuration files with a clear error message.
 * Add support for `importlinter.toml` configuration files.
