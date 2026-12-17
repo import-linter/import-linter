@@ -191,18 +191,20 @@ its target version.
 (Only maintainers can do this.)
 
 1. Choose a new version number (based on [semver](https://semver.org/)).
-2. `git pull origin main`
-3. Update `docs/release_notes.md` with the new version number.
-4. Update the `__version__` variable in `src/importlinter/__init__.py` with the new version number.
-5. Update `project.version` in `pyproject.toml` with the new version number.
-6. ``uv lock`` to sync ``uv.lock`` with the new version.
-7. `git commit -am "Release v{new version number"`
-8. `git push`
-9. Wait for tests to pass on CI.
-10. `git tag v{new version number}`
-11. `git push --tags`
-12. This should kick start the Github `release` workflow, which builds the distributions and then releases
+2. `git switch main && git pull origin main`
+3. `git switch -c release-v{new version number}`
+4. Update `docs/release_notes.md` with the new version number.
+5. Update the `__version__` variable in `src/importlinter/__init__.py` with the new version number.
+6. Update `project.version` in `pyproject.toml` with the new version number.
+7. ``uv lock`` to sync ``uv.lock`` with the new version.
+8. `git commit -am "Release v{new version number}"`
+9. `git push -u origin release-v{new version number}`, then open a pull request against `main`.
+10. Wait for tests to pass on CI, then merge the pull request.
+11. `git switch main && git pull origin main`, and check that `HEAD` is the merged release commit.
+12. `git tag v{new version number}`
+13. `git push --tags`
+14. This should kickstart the GitHub `release` workflow, which builds the distributions and then releases
     the project to PyPI.
-13. The `publish` job runs in the `pypi` GitHub environment, which requires approval from a reviewer.
+15. The `publish` job runs in the `pypi` GitHub environment, which requires approval from a reviewer.
     Open the workflow run on GitHub, click "Review deployments", tick `pypi` and approve. Once approved,
     check that the new version appears on [PyPI](https://pypi.org/project/import-linter/).
