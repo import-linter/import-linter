@@ -1,6 +1,6 @@
 # Release notes
 
-## latest
+## 2.18 (2026-12-17)
 
 ### All contracts
 

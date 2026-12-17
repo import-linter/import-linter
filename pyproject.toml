@@ -1,6 +1,6 @@
 [project]
 name = "import-linter"
-version = "2.17"
+version = "2.18"
 license = {text = "BSD 2-Clause License"}
 description = "Lint your Python architecture"
 authors = [
