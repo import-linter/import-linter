@@ -1,4 +1,4 @@
-__version__ = "2.17"
+__version__ = "2.18"
 
 from .application import output  # noqa
 from .domain import fields  # noqa
