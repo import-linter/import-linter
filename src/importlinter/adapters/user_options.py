@@ -7,7 +7,11 @@ from typing import Any
 from importlinter.application import file_finding
 from importlinter.application.app_config import settings
 from importlinter.application.ports import user_options as ports
-from importlinter.application.user_options import InvalidUserOptions, UserOptions
+from importlinter.application.user_options import (
+    InvalidUserOptions,
+    SessionOptions,
+    UserOptions,
+)
 
 
 class AbstractUserOptionReader(ports.UserOptionReader):
@@ -54,10 +58,12 @@ class IniFileUserOptionReader(AbstractUserOptionReader):
         file_contents = settings.FILE_SYSTEM.read(config_filename, encoding="utf-8")
         config.read_string(file_contents)
         if self.section_name in config.sections():
-            return self._build_from_config(config)
+            return self._build_from_config(config, config_filename)
         return None
 
-    def _build_from_config(self, config: configparser.ConfigParser) -> UserOptions:
+    def _build_from_config(
+        self, config: configparser.ConfigParser, config_filename: str
+    ) -> UserOptions:
         session_options = self._clean_section_config(dict(config[self.section_name]))
         contract_options = []
         for section_name in config.sections():
@@ -65,7 +71,10 @@ class IniFileUserOptionReader(AbstractUserOptionReader):
                 contract_option = {"id": section_name.split(":")[-1]}
                 contract_option.update(self._clean_section_config(dict(config[section_name])))
                 contract_options.append(contract_option)
-        return UserOptions(session_options=session_options, contracts_options=contract_options)
+        return UserOptions(
+            session_options=SessionOptions.from_dict(session_options, config_filename),
+            contracts_options=contract_options,
+        )
 
     @staticmethod
     def _clean_section_config(section_config: dict[str, Any]) -> dict[str, Any]:
@@ -103,11 +112,13 @@ class TomlFileUserOptionReader(AbstractUserOptionReader):
                 "e.g. '[[tool.importlinter.contracts]]' (or '[[contracts]]' in a flat TOML config)."
             )
 
-        self._normalize_booleans(session_options)
         for contract in contracts:
             self._normalize_booleans(contract)
 
-        return UserOptions(session_options=session_options, contracts_options=contracts)
+        return UserOptions(
+            session_options=SessionOptions.from_dict(session_options, config_filename),
+            contracts_options=contracts,
+        )
 
     @staticmethod
     def _extract_session_options(config_filename: str, data: dict[str, Any]) -> dict[str, Any]:

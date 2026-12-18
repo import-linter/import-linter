@@ -1,11 +1,12 @@
 import abc
 import difflib
+from collections.abc import Mapping
 from typing import Any
 
 from grimp import ImportGraph
 
 from . import fields
-
+from .user_options import SessionOptionsDict
 
 # Options that every contract has, read by the application layer rather than by a field.
 COMMON_CONTRACT_OPTIONS = frozenset({"id", "name", "type"})
@@ -23,8 +24,8 @@ class Contract(abc.ABC):
     def __init__(
         self,
         name: str,
-        session_options: dict[str, Any],
-        contract_options: dict[str, Any],
+        session_options: SessionOptionsDict,
+        contract_options: Mapping[str, Any],
     ) -> None:
         self.name = name
         self.session_options = session_options
@@ -36,7 +37,7 @@ class Contract(abc.ABC):
 
         self._populate_fields()
 
-    def _rename_deprecated_options(self, contract_options: dict[str, Any]) -> dict[str, Any]:
+    def _rename_deprecated_options(self, contract_options: Mapping[str, Any]) -> Mapping[str, Any]:
         """
         Return the contract options with any deprecated option names replaced by the new names,
         recording a deprecation warning for each.
@@ -121,7 +122,9 @@ class Contract(abc.ABC):
         return names
 
     @classmethod
-    def _get_unrecognized_option_errors(cls, contract_options: dict[str, Any]) -> dict[str, str]:
+    def _get_unrecognized_option_errors(
+        cls, contract_options: Mapping[str, Any]
+    ) -> Mapping[str, str]:
         """
         Returns:
             An error for each contract option that does not correspond to a field. Without

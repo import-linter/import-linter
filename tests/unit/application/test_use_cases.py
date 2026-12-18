@@ -23,9 +23,8 @@ from importlinter.application.use_cases import (
     build_dot_graph,
     create_report,
     lint_imports,
-    read_user_options,
 )
-from importlinter.application.user_options import InvalidUserOptions, UserOptions
+from importlinter.application.user_options import InvalidUserOptions, SessionOptions, UserOptions
 from importlinter.domain.contract import NoSuchContractType
 from importlinter.domain.dotfile import DotGraph, Edge, EdgeArrowhead, EdgeStyle
 from tests.adapters.building import FakeGraphBuilder
@@ -572,7 +571,10 @@ class TestCheckContractsAndPrintReport:
         session_options["contract_types"] = contract_types
 
         reader = FakeUserOptionReader(
-            UserOptions(session_options=session_options, contracts_options=contracts_options)
+            UserOptions(
+                session_options=SessionOptions.from_dict(session_options),
+                contracts_options=contracts_options,
+            )
         )
         settings.configure(
             USER_OPTION_READERS={"foo": reader},
@@ -610,7 +612,7 @@ class TestMultipleRootPackages:
 
         create_report(
             UserOptions(
-                session_options={"root_packages": root_package_names},
+                session_options=SessionOptions.from_dict({"root_packages": root_package_names}),
                 contracts_options=[],
             )
         )
@@ -630,7 +632,7 @@ class TestGraphCopying:
 
         reader = FakeUserOptionReader(
             UserOptions(
-                session_options=session_options,
+                session_options=SessionOptions.from_dict(session_options),
                 contracts_options=[
                     {
                         "type": "mutation_check",
@@ -700,7 +702,7 @@ class TestCreateReport:
         ):
             create_report(
                 user_options=UserOptions(
-                    session_options={"root_packages": ["mypackage"]},
+                    session_options=SessionOptions.from_dict({"root_packages": ["mypackage"]}),
                     contracts_options=[
                         {
                             "type": "always_passes",
@@ -724,7 +726,7 @@ class TestCreateReport:
         ):
             create_report(
                 user_options=UserOptions(
-                    session_options={"root_packages": ["mypackage"]},
+                    session_options=SessionOptions.from_dict({"root_packages": ["mypackage"]}),
                     contracts_options=[
                         {"type": "always_passes", "name": "Contract one"},
                         {"type": "always_passes", "name": "Contract two"},
@@ -854,11 +856,11 @@ class TestMultipleConfigFiles:
                 ),
                 "extra.ini": self._options(
                     [self._forbidden_contract("Contract two")],
-                    exclude_type_checking_imports="True",
+                    exclude_type_checking_imports=True,
                 ),
                 "another.ini": self._options(
                     [self._forbidden_contract("Contract three")],
-                    exclude_type_checking_imports="True",
+                    exclude_type_checking_imports=True,
                 ),
             }
         )
@@ -888,7 +890,7 @@ class TestMultipleConfigFiles:
                 ),
                 "extra.ini": self._options(
                     [self._forbidden_contract("Contract two")],
-                    exclude_type_checking_imports="True",
+                    exclude_type_checking_imports=True,
                 ),
             }
         )
@@ -898,8 +900,8 @@ class TestMultipleConfigFiles:
         session_options_by_name = {
             contract.name: contract.session_options for contract in report.contracts
         }
-        assert "exclude_type_checking_imports" not in session_options_by_name["Contract one"]
-        assert session_options_by_name["Contract two"]["exclude_type_checking_imports"] == "True"
+        assert session_options_by_name["Contract one"]["exclude_type_checking_imports"] is False
+        assert session_options_by_name["Contract two"]["exclude_type_checking_imports"] is True
 
     def test_shows_combined_graph_building_time(self):
         timer = FakeTimer()
@@ -909,7 +911,7 @@ class TestMultipleConfigFiles:
                 "main.ini": self._options([{"type": "always_passes", "name": "Contract one"}]),
                 "extra.ini": self._options(
                     [{"type": "always_passes", "name": "Contract two"}],
-                    exclude_type_checking_imports="True",
+                    exclude_type_checking_imports=True,
                 ),
             },
             timer=timer,
@@ -928,7 +930,7 @@ class TestMultipleConfigFiles:
                 "same.ini": self._options([{"type": "always_passes", "name": "Contract two"}]),
                 "extra.ini": self._options(
                     [{"type": "always_passes", "name": "Contract three"}],
-                    exclude_type_checking_imports="True",
+                    exclude_type_checking_imports=True,
                 ),
             },
         )
@@ -952,7 +954,7 @@ class TestMultipleConfigFiles:
                 "same.ini": self._options([{"type": "always_passes", "name": "Contract two"}]),
                 "extra.ini": self._options(
                     [{"type": "always_passes", "name": "Contract three"}],
-                    exclude_type_checking_imports="True",
+                    exclude_type_checking_imports=True,
                 ),
             },
             timer=timer,
@@ -1008,7 +1010,7 @@ class TestMultipleConfigFiles:
                 ),
                 "extra.ini": self._options(
                     [{"type": "always_passes", "id": "two", "name": "Contract two"}],
-                    exclude_type_checking_imports="True",
+                    exclude_type_checking_imports=True,
                 ),
             }
         )
@@ -1384,14 +1386,16 @@ class TestMultipleConfigFiles:
         self,
         contracts_options: list[dict[str, Any]],
         contract_types: list[str] | None = None,
-        **extra_session_options: str,
+        **extra_session_options: bool,
     ) -> UserOptions:
         return UserOptions(
-            session_options={
-                "root_package": "mypackage",
-                "contract_types": contract_types or self.CONTRACT_TYPES,
-                **extra_session_options,
-            },
+            session_options=SessionOptions.from_dict(
+                {
+                    "root_package": "mypackage",
+                    "contract_types": contract_types or self.CONTRACT_TYPES,
+                    **extra_session_options,
+                }
+            ),
             contracts_options=contracts_options,
         )
 
@@ -1918,123 +1922,9 @@ class TestSessionBooleanOptions:
             result = lint_imports(no_logo=True, is_debug_mode=True)
 
         assert result == SUCCESS
-        assert builder.build_arguments["include_external_packages"] is None
+        assert builder.build_arguments["include_external_packages"] is False
         assert builder.build_arguments["exclude_type_checking_imports"] is False
         assert "Graph build duration" not in capture.get()
-
-    @pytest.mark.parametrize(
-        "option_name",
-        ("include_external_packages", "exclude_type_checking_imports"),
-    )
-    @pytest.mark.parametrize(
-        "invalid_value, expected_error_detail",
-        (
-            ("yes", "Could not parse a boolean from 'yes'."),
-            ("1", "Could not parse a boolean from '1'."),
-            (1, "Could not parse a boolean from '1'."),
-            (["true", "false"], "Expected a single value, got multiple values."),
-        ),
-    )
-    def test_invalid_session_boolean_raises_in_debug_mode(
-        self, option_name, invalid_value, expected_error_detail
-    ):
-        self._configure(
-            session_options={
-                "root_package": "mypackage",
-                option_name: invalid_value,
-            }
-        )
-
-        with pytest.raises(
-            InvalidUserOptions,
-            match=re.escape(f"Invalid '{option_name}': {expected_error_detail}"),
-        ):
-            lint_imports(no_logo=True, is_debug_mode=True)
-
-    @pytest.mark.parametrize(
-        "option_name",
-        ("include_external_packages", "exclude_type_checking_imports"),
-    )
-    def test_invalid_session_boolean_renders_error_and_fails_without_debug_mode(self, option_name):
-        self._configure(
-            session_options={
-                "root_package": "mypackage",
-                option_name: "ture",
-            }
-        )
-
-        with console.capture() as capture:
-            result = lint_imports(no_logo=True, is_debug_mode=False)
-
-        assert result == FAILURE
-        assert f"Invalid '{option_name}': Could not parse a boolean from 'ture'." in capture.get()
-
-    @pytest.mark.parametrize(
-        "option_name",
-        ("include_external_packages", "exclude_type_checking_imports"),
-    )
-    def test_invalid_session_boolean_rejected_by_create_report_and_read_user_options(
-        self, option_name
-    ):
-        user_options = UserOptions(
-            session_options={"root_packages": ["mypackage"], option_name: "yes"},
-            contracts_options=[],
-        )
-        settings.configure(
-            USER_OPTION_READERS={"foo": FakeUserOptionReader(user_options)},
-            GRAPH_BUILDER=FakeGraphBuilder(),
-        )
-
-        expected_message = re.escape(
-            f"Invalid '{option_name}': Could not parse a boolean from 'yes'."
-        )
-        with pytest.raises(InvalidUserOptions, match=expected_message):
-            read_user_options()
-        with pytest.raises(InvalidUserOptions, match=expected_message):
-            create_report(user_options)
-
-    def test_invalid_session_boolean_in_unselected_multi_file_config_includes_filename(self):
-        reader = FakeMultipleFileUserOptionReader(
-            {
-                "main.ini": UserOptions(
-                    session_options={
-                        "root_package": "mypackage",
-                        "contract_types": [
-                            "always_passes: tests.helpers.contracts.AlwaysPassesContract"
-                        ],
-                    },
-                    contracts_options=[{"type": "always_passes", "id": "one", "name": "One"}],
-                ),
-                "extra.ini": UserOptions(
-                    session_options={
-                        "root_package": "mypackage",
-                        "contract_types": [
-                            "always_passes: tests.helpers.contracts.AlwaysPassesContract"
-                        ],
-                        "exclude_type_checking_imports": "TRUE_TYPO",
-                    },
-                    contracts_options=[{"type": "always_passes", "id": "two", "name": "Two"}],
-                ),
-            }
-        )
-        settings.configure(
-            USER_OPTION_READERS={"ini": reader, "toml": reader},
-            GRAPH_BUILDER=FakeGraphBuilder(),
-        )
-
-        with pytest.raises(
-            InvalidUserOptions,
-            match=re.escape(
-                "Invalid 'exclude_type_checking_imports' in extra.ini: "
-                "Could not parse a boolean from 'TRUE_TYPO'."
-            ),
-        ):
-            lint_imports(
-                config_filenames=("main.ini", "extra.ini"),
-                limit_to_contracts=("one",),
-                no_logo=True,
-                is_debug_mode=True,
-            )
 
     def test_native_bool_include_external_packages_with_real_forbidden_contract(self):
         _register_built_in_contract_types()
@@ -2051,7 +1941,7 @@ class TestSessionBooleanOptions:
         }
         report = create_report(
             UserOptions(
-                session_options=session_options,
+                session_options=SessionOptions.from_dict(session_options),
                 contracts_options=[
                     {
                         "type": "forbidden",
@@ -2096,23 +1986,27 @@ class TestSessionBooleanOptions:
         reader = FakeMultipleFileUserOptionReader(
             {
                 "main.ini": UserOptions(
-                    session_options={
-                        "root_package": "mypackage",
-                        "contract_types": [
-                            "always_passes: tests.helpers.contracts.AlwaysPassesContract"
-                        ],
-                        **first_options,
-                    },
+                    session_options=SessionOptions.from_dict(
+                        {
+                            "root_package": "mypackage",
+                            "contract_types": [
+                                "always_passes: tests.helpers.contracts.AlwaysPassesContract"
+                            ],
+                            **first_options,
+                        }
+                    ),
                     contracts_options=[{"type": "always_passes", "name": "One"}],
                 ),
                 "extra.toml": UserOptions(
-                    session_options={
-                        "root_package": "mypackage",
-                        "contract_types": [
-                            "always_passes: tests.helpers.contracts.AlwaysPassesContract"
-                        ],
-                        **second_options,
-                    },
+                    session_options=SessionOptions.from_dict(
+                        {
+                            "root_package": "mypackage",
+                            "contract_types": [
+                                "always_passes: tests.helpers.contracts.AlwaysPassesContract"
+                            ],
+                            **second_options,
+                        }
+                    ),
                     contracts_options=[{"type": "always_passes", "name": "Two"}],
                 ),
             }
@@ -2144,7 +2038,7 @@ class TestSessionBooleanOptions:
         }
         reader = FakeUserOptionReader(
             UserOptions(
-                session_options=merged_session_options,
+                session_options=SessionOptions.from_dict(merged_session_options),
                 contracts_options=[{"type": "always_passes", "name": "Contract foo"}],
             )
         )

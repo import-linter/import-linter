@@ -91,7 +91,12 @@ class TestForbidden:
     def _build_contract() -> ForbiddenContract:
         return ForbiddenContract(
             name="Data must not import anything else",
-            session_options={"root_packages": [fake_graph.ROOT_PACKAGE]},
+            session_options={
+                "root_packages": [fake_graph.ROOT_PACKAGE],
+                "include_external_packages": False,
+                "exclude_type_checking_imports": False,
+                "contract_types": [],
+            },
             contract_options={
                 "source_modules": ["mypkg.data"],
                 "forbidden_modules": ["mypkg"],
@@ -117,7 +122,12 @@ class TestProtected:
     def _build_contract() -> ProtectedContract:
         return ProtectedContract(
             name="Application must only be imported by the plugins",
-            session_options={"root_packages": [fake_graph.ROOT_PACKAGE]},
+            session_options={
+                "root_packages": [fake_graph.ROOT_PACKAGE],
+                "include_external_packages": False,
+                "exclude_type_checking_imports": False,
+                "contract_types": [],
+            },
             contract_options={
                 "protected_modules": ["mypkg.application"],
                 "allowed_importers": ["mypkg.plugins"],
@@ -145,7 +155,12 @@ class TestLayers:
     def _build_contract() -> LayersContract:
         return LayersContract(
             name="Application, domain and data are layered",
-            session_options={"root_packages": [fake_graph.ROOT_PACKAGE]},
+            session_options={
+                "root_packages": [fake_graph.ROOT_PACKAGE],
+                "include_external_packages": False,
+                "exclude_type_checking_imports": False,
+                "contract_types": [],
+            },
             contract_options={
                 "layers": [
                     "mypkg.plugins",
@@ -175,7 +190,12 @@ class TestIndependence:
     def _build_contract() -> IndependenceContract:
         return IndependenceContract(
             name="Plugins are independent",
-            session_options={"root_packages": [fake_graph.ROOT_PACKAGE]},
+            session_options={
+                "root_packages": [fake_graph.ROOT_PACKAGE],
+                "include_external_packages": False,
+                "exclude_type_checking_imports": False,
+                "contract_types": [],
+            },
             contract_options={
                 "modules": ["mypkg.plugins.red", "mypkg.plugins.green", "mypkg.plugins.blue"],
             },
@@ -223,7 +243,12 @@ class TestPrivateModules:
     def _build_contract() -> PrivateModulesContract:
         return PrivateModulesContract(
             name="Private modules are private",
-            session_options={"root_packages": [fake_graph.ROOT_PACKAGE]},
+            session_options={
+                "root_packages": [fake_graph.ROOT_PACKAGE],
+                "include_external_packages": False,
+                "exclude_type_checking_imports": False,
+                "contract_types": [],
+            },
             contract_options={},
         )
 
@@ -254,7 +279,12 @@ class TestAcyclicSiblings:
     def _build_contract() -> AcyclicSiblingsContract:
         return AcyclicSiblingsContract(
             name="There are no cycles between siblings",
-            session_options={"root_packages": [fake_graph.ROOT_PACKAGE]},
+            session_options={
+                "root_packages": [fake_graph.ROOT_PACKAGE],
+                "include_external_packages": False,
+                "exclude_type_checking_imports": False,
+                "contract_types": [],
+            },
             contract_options={"ancestors": ["mypkg"]},
         )
 
@@ -337,7 +367,12 @@ class TestPublicAPIPattern:
     def _build_protected_contract() -> ProtectedContract:
         return ProtectedContract(
             name="Catalog is only imported via its api",
-            session_options={"root_packages": [fake_graph.ROOT_PACKAGE]},
+            session_options={
+                "root_packages": [fake_graph.ROOT_PACKAGE],
+                "include_external_packages": False,
+                "exclude_type_checking_imports": False,
+                "contract_types": [],
+            },
             contract_options={
                 "protected_modules": ["mypkg.catalog"],
                 "allowed_importers": [],
@@ -352,7 +387,12 @@ class TestPublicAPIPattern:
     def _build_forbidden_contract(source_modules: str) -> ForbiddenContract:
         return ForbiddenContract(
             name="Catalog is only imported via its api",
-            session_options={"root_packages": [fake_graph.ROOT_PACKAGE]},
+            session_options={
+                "root_packages": [fake_graph.ROOT_PACKAGE],
+                "include_external_packages": False,
+                "exclude_type_checking_imports": False,
+                "contract_types": [],
+            },
             contract_options={
                 "allow_indirect_imports": "True",
                 "source_modules": [source_modules],

@@ -14,7 +14,12 @@ from importlinter.domain.contract import ContractCheck, InvalidContractOptions
 def _build_contract(**contract_options) -> PrivateModulesContract:
     return PrivateModulesContract(
         name="Private modules",
-        session_options={"root_packages": ["mypackage"]},
+        session_options={
+            "root_packages": ["mypackage"],
+            "include_external_packages": False,
+            "exclude_type_checking_imports": False,
+            "contract_types": [],
+        },
         contract_options=contract_options,
     )
 

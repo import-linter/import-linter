@@ -1,30 +1,31 @@
+import contextlib
 import importlib
 import importlib.util
 import itertools
 import os
-from collections.abc import Iterable, Sequence, Set
+from collections.abc import Iterable, Mapping, Sequence, Set
+from copy import deepcopy
 from dataclasses import dataclass
-from copy import copy, deepcopy
 from typing import Any
-import contextlib
+
 from grimp import ImportGraph
 from rich.live import Live
 from rich.progress import (
-    Progress,
     BarColumn,
     MofNCompleteColumn,
+    Progress,
     TextColumn,
 )
 
 from ..application import rendering
 from ..domain.contract import Contract, InvalidContractOptions, registry
-from ..domain.fields import BooleanField, ValidationError
-from .output import console
+from ..domain.user_options import SessionOptionsDict
+from ..domain.dotfile import DotGraph, Edge, EdgeArrowhead, EdgeStyle
 from . import output
 from .app_config import settings
+from .output import console
 from .ports.reporting import Report
-from .rendering import render_exception, render_report, format_duration
-from ..domain.dotfile import DotGraph, Edge, EdgeArrowhead, EdgeStyle
+from .rendering import format_duration, render_exception, render_report
 from .sentinels import NotSupplied
 from .user_options import InvalidUserOptions, UserOptions
 
@@ -126,9 +127,7 @@ def read_user_options(config_filename: str | None = None) -> UserOptions:
     for reader in readers:
         options = reader.read_options(config_filename=config_filename)
         if options:
-            normalized_options = _normalize_user_options(options)
-            _validate_session_options(normalized_options, filename=config_filename)
-            return normalized_options
+            return options
     if config_filename:
         raise FileNotFoundError(f"Could not read any configuration from {config_filename}.")
     raise FileNotFoundError("Could not read any configuration.")
@@ -312,11 +311,8 @@ def _create_report_from_sources(
     include_external_packages and exclude_type_checking_imports), and shared by every
     contract that needs it.
     """
-    # Validate every configuration file before contract selection so invalid options fail even
-    # when --contract filters out a file.
     for config_source in config_sources:
         _validate_contract_ids(config_source)
-        _validate_session_options(config_source.user_options, filename=config_source.filename)
 
     selected_contracts = _select_contracts(config_sources, limit_to_contracts)
 
@@ -348,10 +344,12 @@ def _create_report_from_sources(
         with _get_spinner(spinner_message, verbose):
             with settings.TIMER as timer:
                 graph = _build_graph(
-                    root_package_names=user_options.session_options["root_packages"],
+                    root_package_names=list(user_options.session_options.root_packages),
                     cache_dir=cache_dir,
-                    include_external_packages=_get_include_external_packages(user_options),
-                    exclude_type_checking_imports=_get_exclude_type_checking_imports(user_options),
+                    include_external_packages=user_options.session_options.include_external_packages,
+                    exclude_type_checking_imports=(
+                        user_options.session_options.exclude_type_checking_imports
+                    ),
                     verbose=verbose,
                 )
         graph_building_duration = timer.duration_in_ms
@@ -379,7 +377,7 @@ def _create_report_from_sources(
             (
                 _get_contract_class(config_source, contract_options["type"]),
                 contract_options,
-                config_source.user_options.session_options,
+                config_source.user_options.session_options.to_dict(),
                 graphs[_graph_key(config_source.user_options)],
             )
             for config_source, contract_options in selected_contracts
@@ -408,11 +406,11 @@ def _graph_key(user_options: UserOptions) -> tuple:
 
     Two sets of user options with the same key can share a graph.
     """
+    session_options = user_options.session_options
     return (
-        tuple(sorted(user_options.session_options["root_packages"])),
-        # An omitted include_external_packages (None) behaves the same as False.
-        bool(_get_include_external_packages(user_options)),
-        _get_exclude_type_checking_imports(user_options),
+        tuple(sorted(session_options.root_packages)),
+        session_options.include_external_packages,
+        session_options.exclude_type_checking_imports,
     )
 
 
@@ -434,17 +432,6 @@ def _display_filename(filename: str | None) -> str:
     except ValueError:
         # On Windows, a path on a different drive can't be made relative.
         return filename
-
-
-def _normalize_user_options(user_options: UserOptions) -> UserOptions:
-    normalized_options = copy(user_options)
-    if "root_packages" not in normalized_options.session_options:
-        normalized_options.session_options["root_packages"] = [
-            normalized_options.session_options["root_package"]
-        ]
-    if "root_package" in normalized_options.session_options:
-        del normalized_options.session_options["root_package"]
-    return normalized_options
 
 
 def _get_spinner(message: str, verbose: bool) -> contextlib.AbstractContextManager:
@@ -474,7 +461,7 @@ def _validate_contracts_present(config_source: ConfigSource) -> None:
         )
 
 
-def _validate_root_package_names(root_package_names: list[str]) -> None:
+def _validate_root_package_names(root_package_names: Sequence[str]) -> None:
     for name in root_package_names:
         spec = importlib.util.find_spec(name)
         if spec is not None and spec.submodule_search_locations is None:
@@ -486,7 +473,7 @@ def _validate_root_package_names(root_package_names: list[str]) -> None:
 
 
 def _build_graph(
-    root_package_names: list[str],
+    root_package_names: Sequence[str],
     include_external_packages: bool | None,
     exclude_type_checking_imports: bool,
     verbose: bool,
@@ -512,7 +499,9 @@ def _build_graph(
 
 def _check_contracts(
     report: Report,
-    contracts_to_check: list[tuple[type[Contract], dict[str, Any], dict[str, Any], ImportGraph]],
+    contracts_to_check: list[
+        tuple[type[Contract], Mapping[str, Any], SessionOptionsDict, ImportGraph]
+    ],
     verbose: bool,
 ) -> Report:
     """
@@ -571,7 +560,7 @@ def _get_contract_checking_progress(verbose: bool) -> Progress:
 
 def _select_contracts(
     config_sources: list[ConfigSource], limit_to_contracts: tuple[str, ...]
-) -> list[tuple[ConfigSource, dict[str, Any]]]:
+) -> list[tuple[ConfigSource, Mapping[str, Any]]]:
     """
     Return the contracts to check, in configuration order, along with the source of each.
 
@@ -594,7 +583,7 @@ def _select_contracts(
     # where ids are optional), so they fall through to the "Could not find contract" error
     # below instead of raising KeyError.
     missing_contract_ids: list[str] = []
-    ambiguous: dict[str, list[tuple[ConfigSource, dict[str, Any]]]] = {}
+    ambiguous: dict[str, list[tuple[ConfigSource, Mapping[str, Any]]]] = {}
     selected_indexes: set[int] = set()
     for requested in limit_to_contracts:
         matches = [
@@ -671,11 +660,10 @@ def _get_built_in_contract_types() -> list[tuple[str, type[Contract]]]:
 def _get_plugin_contract_types(
     user_options: UserOptions,
 ) -> list[tuple[str, type[Contract]]]:
-    contract_types = []
-    if "contract_types" in user_options.session_options:
-        for contract_type_string in user_options.session_options["contract_types"]:
-            contract_types.append(_parse_contract_type_string(contract_type_string))
-    return contract_types
+    return [
+        _parse_contract_type_string(contract_type_string)
+        for contract_type_string in user_options.session_options.contract_types
+    ]
 
 
 def _parse_contract_type_string(string) -> tuple[str, type[Contract]]:
@@ -705,56 +693,6 @@ def _string_to_class(string: str) -> type:
     cls = getattr(module, class_name)
     assert isinstance(cls, type)
     return cls
-
-
-_BOOLEAN_SESSION_OPTIONS = (
-    "include_external_packages",
-    "exclude_type_checking_imports",
-)
-_BOOLEAN_FIELD = BooleanField()
-
-
-def _validate_session_options(
-    user_options: UserOptions,
-    filename: str | None = None,
-) -> None:
-    location = _display_filename(filename) if filename else None
-    for option_name in _BOOLEAN_SESSION_OPTIONS:
-        _parse_boolean_session_option(user_options, option_name, location=location)
-
-
-def _parse_boolean_session_option(
-    user_options: UserOptions,
-    option_name: str,
-    location: str | None = None,
-) -> bool | None:
-    """
-    Get a boolean for a session option in user_options, or None if it isn't set.
-    """
-    try:
-        raw_value = user_options.session_options[option_name]
-    except KeyError:
-        return None
-    try:
-        return _BOOLEAN_FIELD.parse(raw_value)
-    except ValidationError as e:
-        if location:
-            raise InvalidUserOptions(f"Invalid '{option_name}' in {location}: {e.message}") from e
-        raise InvalidUserOptions(f"Invalid '{option_name}': {e.message}") from e
-
-
-def _get_include_external_packages(user_options: UserOptions) -> bool | None:
-    """
-    Get a boolean (or None) for the include_external_packages option in user_options.
-    """
-    return _parse_boolean_session_option(user_options, "include_external_packages")
-
-
-def _get_exclude_type_checking_imports(user_options: UserOptions) -> bool:
-    """
-    Get a boolean for the exclude_type_checking_imports option in user_options.
-    """
-    return _parse_boolean_session_option(user_options, "exclude_type_checking_imports") or False
 
 
 # --- Dot graph generation ---

@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from importlinter.adapters.user_options import (
@@ -5,7 +7,11 @@ from importlinter.adapters.user_options import (
     TomlFileUserOptionReader,
 )
 from importlinter.application.app_config import settings
-from importlinter.application.user_options import InvalidUserOptions, UserOptions
+from importlinter.application.user_options import (
+    InvalidUserOptions,
+    SessionOptions,
+    UserOptions,
+)
 from tests.adapters.filesystem import FakeFileSystem
 
 
@@ -29,14 +35,21 @@ from tests.adapters.filesystem import FakeFileSystem
             bar = hello
 
             [importlinter]
+            root_package = mypackage
             foo = hello
             bar = 999
             """,
-            UserOptions(session_options={"foo": "hello", "bar": "999"}, contracts_options=[]),
+            UserOptions(
+                session_options=SessionOptions.from_dict(
+                    {"root_package": "mypackage", "foo": "hello", "bar": "999"}
+                ),
+                contracts_options=[],
+            ),
         ),
         (
             """
             [importlinter]
+            root_package = mypackage
             foo = hello
 
             [importlinter:contract:contract-one]
@@ -53,7 +66,9 @@ from tests.adapters.filesystem import FakeFileSystem
             baz=3
             """,
             UserOptions(
-                session_options={"foo": "hello"},
+                session_options=SessionOptions.from_dict(
+                    {"root_package": "mypackage", "foo": "hello"}
+                ),
                 contracts_options=[
                     {
                         "name": "Contract One",
@@ -86,7 +101,7 @@ def test_ini_file_reader(filename, contents, expected_options):
 
 
 @pytest.mark.parametrize(
-    "passed_filename, expected_foo_value",
+    "passed_filename, expected_root_package",
     (
         (None, "green"),
         ("custom.ini", "blue"),
@@ -94,40 +109,39 @@ def test_ini_file_reader(filename, contents, expected_options):
         ("nonexistent.ini", FileNotFoundError()),
     ),
 )
-def test_respects_passed_filename(passed_filename, expected_foo_value):
+def test_respects_passed_filename(passed_filename, expected_root_package):
     settings.configure(
         FILE_SYSTEM=FakeFileSystem(
             content_map={
                 "/path/to/folder/.importlinter": """
                         [importlinter]
-                        foo = green
+                        root_package = green
                     """,
                 "/path/to/folder/custom.ini": """
                         [importlinter]
-                        foo = blue
+                        root_package = blue
                     """,
                 "/path/to/folder/deeper/custom.ini": """
                         [importlinter]
-                        foo = purple
+                        root_package = purple
                     """,
             },
             working_directory="/path/to/folder",
         )
     )
-    expected_options = UserOptions(
-        session_options={"foo": expected_foo_value}, contracts_options=[]
-    )
-
     reader = IniFileUserOptionReader()
 
-    if isinstance(expected_foo_value, Exception):
+    if isinstance(expected_root_package, Exception):
         with pytest.raises(
-            expected_foo_value.__class__, match=f"Could not find {passed_filename}."
+            expected_root_package.__class__, match=f"Could not find {passed_filename}."
         ):
             reader.read_options(config_filename=passed_filename)
     else:
         options = reader.read_options(config_filename=passed_filename)
-        assert expected_options == options
+        assert options == UserOptions(
+            session_options=SessionOptions.from_dict({"root_package": expected_root_package}),
+            contracts_options=[],
+        )
 
 
 @pytest.mark.parametrize(
@@ -156,14 +170,21 @@ def test_respects_passed_filename(passed_filename, expected_foo_value):
             bar = "hello"
 
             [tool.importlinter]
+            root_package = "mypackage"
             foo = "hello"
             bar = 999
             """,
-            UserOptions(session_options={"foo": "hello", "bar": 999}, contracts_options=[]),
+            UserOptions(
+                session_options=SessionOptions.from_dict(
+                    {"root_package": "mypackage", "foo": "hello", "bar": 999}
+                ),
+                contracts_options=[],
+            ),
         ),
         (
             """
             [tool.importlinter]
+            root_package = "mypackage"
             foo = "hello"
             include_external_packages = true
             exclude_type_checking_imports = true
@@ -184,11 +205,14 @@ def test_respects_passed_filename(passed_filename, expected_foo_value):
             baz = 3
             """,
             UserOptions(
-                session_options={
-                    "foo": "hello",
-                    "include_external_packages": "True",
-                    "exclude_type_checking_imports": "True",
-                },
+                session_options=SessionOptions.from_dict(
+                    {
+                        "root_package": "mypackage",
+                        "foo": "hello",
+                        "include_external_packages": True,
+                        "exclude_type_checking_imports": True,
+                    }
+                ),
                 contracts_options=[
                     {
                         "name": "Contract One",
@@ -280,12 +304,14 @@ def test_reader_wraps_unicode_decode_error(monkeypatch, reader_class, filename):
             baz = 3
             """,
             UserOptions(
-                session_options={
-                    "root_package": "mypackage",
-                    "foo": "hello",
-                    "include_external_packages": "True",
-                    "exclude_type_checking_imports": "False",
-                },
+                session_options=SessionOptions.from_dict(
+                    {
+                        "root_package": "mypackage",
+                        "foo": "hello",
+                        "include_external_packages": True,
+                        "exclude_type_checking_imports": False,
+                    }
+                ),
                 contracts_options=[
                     {
                         "name": "Contract One",
@@ -306,6 +332,7 @@ def test_reader_wraps_unicode_decode_error(monkeypatch, reader_class, filename):
         (
             """
             [tool.importlinter]
+            root_package = "mypackage"
             foo = "hello"
             include_external_packages = true
 
@@ -314,10 +341,13 @@ def test_reader_wraps_unicode_decode_error(monkeypatch, reader_class, filename):
             baz = 3
             """,
             UserOptions(
-                session_options={
-                    "foo": "hello",
-                    "include_external_packages": "True",
-                },
+                session_options=SessionOptions.from_dict(
+                    {
+                        "root_package": "mypackage",
+                        "foo": "hello",
+                        "include_external_packages": True,
+                    }
+                ),
                 contracts_options=[
                     {"name": "Contract One", "baz": 3},
                 ],
@@ -355,7 +385,7 @@ def test_toml_reader_falls_back_from_pyproject_without_importlinter_section():
 
     options = TomlFileUserOptionReader().read_options()
     assert options == UserOptions(
-        session_options={"root_package": "mypackage"},
+        session_options=SessionOptions.from_dict({"root_package": "mypackage"}),
         contracts_options=[],
     )
 
@@ -393,7 +423,7 @@ def test_toml_reader_respects_passed_filename(passed_filename, expected_root_pac
     else:
         options = reader.read_options(config_filename=passed_filename)
         assert options == UserOptions(
-            session_options={"root_package": expected_root_package},
+            session_options=SessionOptions.from_dict({"root_package": expected_root_package}),
             contracts_options=[],
         )
 
@@ -449,3 +479,36 @@ def test_toml_reader_rejects_contracts_that_are_not_an_array_of_tables(filename,
         + r"': expected an array of tables",
     ):
         TomlFileUserOptionReader().read_options()
+
+
+@pytest.mark.parametrize(
+    "reader_class, filename, contents",
+    (
+        (
+            IniFileUserOptionReader,
+            ".importlinter",
+            "[importlinter]\nroot_package = mypackage\ninclude_external_packages = ture\n",
+        ),
+        (
+            TomlFileUserOptionReader,
+            "importlinter.toml",
+            'root_package = "mypackage"\ninclude_external_packages = "ture"\n',
+        ),
+    ),
+)
+def test_invalid_session_boolean_error_includes_filename(reader_class, filename, contents):
+    settings.configure(
+        FILE_SYSTEM=FakeFileSystem(
+            content_map={f"/path/to/folder/{filename}": contents},
+            working_directory="/path/to/folder",
+        )
+    )
+
+    with pytest.raises(
+        InvalidUserOptions,
+        match=re.escape(
+            f"Invalid 'include_external_packages' in /path/to/folder/{filename}: "
+            "Could not parse a boolean from 'ture'."
+        ),
+    ):
+        reader_class().read_options()

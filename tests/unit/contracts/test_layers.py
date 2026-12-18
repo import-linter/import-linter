@@ -106,7 +106,12 @@ def test_duplicate_modules_in_a_layer_are_invalid_contract_options(containers):
     with pytest.raises(InvalidContractOptions) as exc_info:
         LayersContract(
             name="Layers contract",
-            session_options={"root_packages": ["mypackage"]},
+            session_options={
+                "root_packages": ["mypackage"],
+                "include_external_packages": False,
+                "exclude_type_checking_imports": False,
+                "contract_types": [],
+            },
             contract_options=options,
         )
 
@@ -134,7 +139,12 @@ def test_duplicate_layers_are_invalid(contract_options, duplicated_modules):
     with pytest.raises(InvalidContractOptions) as exc_info:
         LayersContract(
             name="Layers contract",
-            session_options={"root_packages": ["foo"]},
+            session_options={
+                "root_packages": ["foo"],
+                "include_external_packages": False,
+                "exclude_type_checking_imports": False,
+                "contract_types": [],
+            },
             contract_options=contract_options,
         )
 
@@ -178,7 +188,12 @@ def test_contained_modules_in_a_layer_are_invalid_contract_options(containers):
     with pytest.raises(InvalidContractOptions) as exc_info:
         LayersContract(
             name="Layers contract",
-            session_options={"root_packages": ["mypackage"]},
+            session_options={
+                "root_packages": ["mypackage"],
+                "include_external_packages": False,
+                "exclude_type_checking_imports": False,
+                "contract_types": [],
+            },
             contract_options=options,
         )
 
@@ -212,7 +227,12 @@ def test_nested_layers_are_invalid(contract_options, contained_modules):
     with pytest.raises(InvalidContractOptions) as exc_info:
         LayersContract(
             name="Layers contract",
-            session_options={"root_packages": ["foo"]},
+            session_options={
+                "root_packages": ["foo"],
+                "include_external_packages": False,
+                "exclude_type_checking_imports": False,
+                "contract_types": [],
+            },
             contract_options=contract_options,
         )
 
@@ -280,7 +300,12 @@ class TestLayerContractSingleContainers:
     def _build_contract(self):
         return LayersContract(
             name="Layer contract",
-            session_options={"root_packages": ["mypackage"]},
+            session_options={
+                "root_packages": ["mypackage"],
+                "include_external_packages": False,
+                "exclude_type_checking_imports": False,
+                "contract_types": [],
+            },
             contract_options={
                 "containers": ["mypackage"],
                 "layers": ["high", "medium", "low"],
@@ -367,7 +392,12 @@ class TestLayerContractSiblingLayers:
             contract_options["containers"] = [package]
         return LayersContract(
             name="Layer contract",
-            session_options={"root_packages": ["mypackage"]},
+            session_options={
+                "root_packages": ["mypackage"],
+                "include_external_packages": False,
+                "exclude_type_checking_imports": False,
+                "contract_types": [],
+            },
             contract_options=contract_options,
         )
 
@@ -510,7 +540,12 @@ class TestLayerMultipleContainers:
     def _build_contract(self):
         return LayersContract(
             name="Layer contract",
-            session_options={"root_packages": ["mypackage"]},
+            session_options={
+                "root_packages": ["mypackage"],
+                "include_external_packages": False,
+                "exclude_type_checking_imports": False,
+                "contract_types": [],
+            },
             contract_options={
                 "containers": ["mypackage.one", "mypackage.two", "mypackage.three"],
                 "layers": ["high", "medium", "low"],
@@ -601,7 +636,12 @@ class TestLayerContractWildcardContainers:
     def _build_contract(self):
         return LayersContract(
             name="Layer contract",
-            session_options={"root_packages": ["mypackage"]},
+            session_options={
+                "root_packages": ["mypackage"],
+                "include_external_packages": False,
+                "exclude_type_checking_imports": False,
+                "contract_types": [],
+            },
             contract_options={
                 "containers": ["mypackage.components.*"],
                 "layers": ["high", "medium", "low"],
@@ -1189,7 +1229,12 @@ class TestLayerContractPopulatesMetadata:
     def _create_contract(self):
         return LayersContract(
             name="Layer contract",
-            session_options={"root_packages": ["mypackage"]},
+            session_options={
+                "root_packages": ["mypackage"],
+                "include_external_packages": False,
+                "exclude_type_checking_imports": False,
+                "contract_types": [],
+            },
             contract_options={
                 "containers": ["mypackage"],
                 "layers": ["high", "medium", "low"],
@@ -1342,7 +1387,12 @@ class TestIgnoreImports:
     def test_ignore_imports_adds_warnings(self):
         contract = LayersContract(
             name="Layer contract",
-            session_options={"root_packages": ["mypackage"]},
+            session_options={
+                "root_packages": ["mypackage"],
+                "include_external_packages": False,
+                "exclude_type_checking_imports": False,
+                "contract_types": [],
+            },
             contract_options={
                 "containers": ["mypackage"],
                 "layers": ["high", "medium", "low"],
@@ -1421,7 +1471,12 @@ class TestIgnoreImports:
     def _build_contract(self, ignored_imports):
         return LayersContract(
             name="Layer contract",
-            session_options={"root_packages": ["mypackage"]},
+            session_options={
+                "root_packages": ["mypackage"],
+                "include_external_packages": False,
+                "exclude_type_checking_imports": False,
+                "contract_types": [],
+            },
             contract_options={
                 "containers": ["mypackage"],
                 "layers": ["high", "medium", "low"],
@@ -1451,7 +1506,12 @@ def test_optional_layers(include_parentheses, should_raise_exception):
 
     contract = LayersContract(
         name="Layer contract",
-        session_options={"root_packages": ["mypackage"]},
+        session_options={
+            "root_packages": ["mypackage"],
+            "include_external_packages": False,
+            "exclude_type_checking_imports": False,
+            "contract_types": [],
+        },
         contract_options={
             "containers": ["mypackage.foo"],
             "layers": ["high", "(medium)" if include_parentheses else "medium", "low"],
@@ -1478,7 +1538,12 @@ def test_missing_containerless_layers_raise_value_error():
 
     contract = LayersContract(
         name="Layer contract",
-        session_options={"root_packages": ["foo", "bar"]},
+        session_options={
+            "root_packages": ["foo", "bar"],
+            "include_external_packages": False,
+            "exclude_type_checking_imports": False,
+            "contract_types": [],
+        },
         contract_options={"containers": [], "layers": ["foo", "bar", "baz"]},
     )
 
@@ -1489,7 +1554,12 @@ def test_missing_containerless_layers_raise_value_error():
 def test_render_broken_contract_guidance():
     contract = LayersContract(
         name="Layers contract",
-        session_options={"root_packages": ["mypackage"]},
+        session_options={
+            "root_packages": ["mypackage"],
+            "include_external_packages": False,
+            "exclude_type_checking_imports": False,
+            "contract_types": [],
+        },
         contract_options={
             "containers": ["mypackage"],
             "layers": ["high", "low"],
@@ -1542,7 +1612,12 @@ def test_render_broken_contract_guidance():
 def test_render_broken_contract():
     contract = LayersContract(
         name="Layers contract",
-        session_options={"root_packages": ["mypackage"]},
+        session_options={
+            "root_packages": ["mypackage"],
+            "include_external_packages": False,
+            "exclude_type_checking_imports": False,
+            "contract_types": [],
+        },
         contract_options={
             "containers": ["mypackage"],
             "layers": ["high", "medium", "low"],
@@ -1786,7 +1861,12 @@ def test_invalid_container(container):
 
     contract = LayersContract(
         name="Layer contract",
-        session_options={"root_packages": ["mypackage"]},
+        session_options={
+            "root_packages": ["mypackage"],
+            "include_external_packages": False,
+            "exclude_type_checking_imports": False,
+            "contract_types": [],
+        },
         contract_options={
             "containers": ["mypackage.foo", container],
             "layers": ["high", "medium", "low"],
@@ -1808,7 +1888,12 @@ def test_invalid_container_multiple_packages():
 
     contract = LayersContract(
         name="Layer contract",
-        session_options={"root_packages": ["packageone", "packagetwo"]},
+        session_options={
+            "root_packages": ["packageone", "packagetwo"],
+            "include_external_packages": False,
+            "exclude_type_checking_imports": False,
+            "contract_types": [],
+        },
         contract_options={
             "containers": ["notinpackages"],
             "layers": ["high", "medium", "low"],
@@ -1995,7 +2080,12 @@ class TestExhaustiveContracts:
         with pytest.raises(InvalidContractOptions) as exc_info:
             LayersContract(
                 name="Layer contract",
-                session_options={"root_packages": ["foo"]},
+                session_options={
+                    "root_packages": ["foo"],
+                    "include_external_packages": False,
+                    "exclude_type_checking_imports": False,
+                    "contract_types": [],
+                },
                 contract_options={"layers": ["red", "green"], "exhaustive": "true"},
             )
 
@@ -2008,7 +2098,12 @@ class TestExhaustiveContracts:
         with pytest.raises(InvalidContractOptions) as exc_info:
             LayersContract(
                 name="Layer contract",
-                session_options={"root_packages": ["foo"]},
+                session_options={
+                    "root_packages": ["foo"],
+                    "include_external_packages": False,
+                    "exclude_type_checking_imports": False,
+                    "contract_types": [],
+                },
                 contract_options={
                     "containers": ["foo"],
                     "layers": ["red", "green"],
@@ -2024,7 +2119,12 @@ class TestExhaustiveContracts:
         graph = self._setup_graph()
         contract = LayersContract(
             name="Layer contract",
-            session_options={"root_packages": ["foo"]},
+            session_options={
+                "root_packages": ["foo"],
+                "include_external_packages": False,
+                "exclude_type_checking_imports": False,
+                "contract_types": [],
+            },
             contract_options={
                 "containers": ["foo"],
                 "layers": ["red", "green"],
@@ -2043,7 +2143,12 @@ class TestExhaustiveContracts:
         graph = self._setup_graph()
         contract = LayersContract(
             name="Layer contract",
-            session_options={"root_packages": ["foo"]},
+            session_options={
+                "root_packages": ["foo"],
+                "include_external_packages": False,
+                "exclude_type_checking_imports": False,
+                "contract_types": [],
+            },
             contract_options={
                 "containers": ["foo"],
                 "layers": ["red", "green"],
@@ -2060,7 +2165,12 @@ class TestExhaustiveContracts:
         graph = self._setup_graph()
         contract = LayersContract(
             name="Layer contract",
-            session_options={"root_packages": ["foo"]},
+            session_options={
+                "root_packages": ["foo"],
+                "include_external_packages": False,
+                "exclude_type_checking_imports": False,
+                "contract_types": [],
+            },
             contract_options={
                 "containers": ["foo"],
                 "layers": ["red"],
@@ -2080,7 +2190,12 @@ class TestExhaustiveContracts:
         graph = self._setup_graph()
         contract = LayersContract(
             name="Layer contract",
-            session_options={"root_packages": ["foo"]},
+            session_options={
+                "root_packages": ["foo"],
+                "include_external_packages": False,
+                "exclude_type_checking_imports": False,
+                "contract_types": [],
+            },
             contract_options={
                 "containers": ["foo"],
                 "layers": ["red"],
@@ -2101,7 +2216,12 @@ class TestExhaustiveContracts:
         graph = self._setup_graph()
         contract = LayersContract(
             name="Layer contract",
-            session_options={"root_packages": ["foo", "bar"]},
+            session_options={
+                "root_packages": ["foo", "bar"],
+                "include_external_packages": False,
+                "exclude_type_checking_imports": False,
+                "contract_types": [],
+            },
             contract_options={
                 "containers": ["foo", "bar"],
                 "layers": ["red", "green"],
@@ -2119,7 +2239,12 @@ class TestExhaustiveContracts:
         graph = self._setup_graph()
         contract = LayersContract(
             name="Layer contract",
-            session_options={"root_packages": ["foo", "bar"]},
+            session_options={
+                "root_packages": ["foo", "bar"],
+                "include_external_packages": False,
+                "exclude_type_checking_imports": False,
+                "contract_types": [],
+            },
             contract_options={
                 "containers": ["foo", "bar"],
                 "layers": ["red", "green", "(blue)"],
@@ -2138,7 +2263,12 @@ class TestExhaustiveContracts:
         graph = self._setup_graph()
         contract = LayersContract(
             name="Layer contract",
-            session_options={"root_packages": ["foo", "bar"]},
+            session_options={
+                "root_packages": ["foo", "bar"],
+                "include_external_packages": False,
+                "exclude_type_checking_imports": False,
+                "contract_types": [],
+            },
             contract_options={
                 "containers": ["foo", "bar"],
                 "layers": ["red", "green"],
