@@ -1,6 +1,9 @@
 # Authors
 
-* [David Seddon](https://seddonym.me)
+## Maintainers
+
+* [David Seddon](https://seddonym.me) (lead)
+* [Peter Byfield](https://github.com/Peter554)
 
 ## Contributors
 
@@ -35,7 +38,6 @@
 * [Neil Williams](https://github.com/spladug)
 * [Nicholas Bunn](https://github.com/NicholasBunn)
 * [Nick Pope](https://github.com/ngnpope)
-* [Peter Byfield](https://github.com/Peter554)
 * [Petter Friberg](https://github.com/flaeppe)
 * [piglei](https://github.com/piglei)
 * [Sarmad Ali Chohan](https://github.com/chohan-sarmad-ali)

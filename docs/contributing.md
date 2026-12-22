@@ -22,8 +22,8 @@ If you are proposing a feature:
 
 ## Submitting pull requests
 
-Before spending time working on a pull request, we highly recommend filing a Github issue and engaging with the
-project maintainer (David Seddon) to align on the direction you're planning to take. This can save a lot of your
+Before spending time working on a pull request, we highly recommend filing a GitHub issue and engaging with the
+project maintainers to align on the direction you're planning to take. This can save a lot of your
 precious time!
 
 This doesn't apply to trivial pull requests such as spelling corrections.
