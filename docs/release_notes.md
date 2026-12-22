@@ -1,5 +1,10 @@
 # Release notes
 
+## latest
+
+* Fix square brackets in contract names and other printed text being treated as Rich markup, and
+  bold text losing its color.
+
 ## 2.18 (2026-12-17)
 
 ### All contracts

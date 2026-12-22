@@ -52,13 +52,13 @@ class Output:
             newline (bool, optional): Whether to include a new line after the text.
                                       (Default True.)
         """
-        adjusted_text = text
+        styles = []
         if color:
-            adjusted_text = f"[{color}]{text}[/{color}]"
+            styles.append(color)
         if bold:
-            adjusted_text = f"[bold]{text}[/bold]"
+            styles.append("bold")
         end = "\n" if newline else ""
-        console.print(adjusted_text, end=end)
+        console.print(text, style=" ".join(styles) or None, end=end, markup=False)
 
     def indent_cursor(self) -> None:
         """

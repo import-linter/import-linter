@@ -9,6 +9,7 @@ from typing import Any
 import contextlib
 from grimp import ImportGraph
 from rich.live import Live
+from rich.text import Text
 from rich.progress import (
     Progress,
     BarColumn,
@@ -541,7 +542,7 @@ def _check_contracts(
                     report.add_invalid_contract_options(contract_options["name"], e)
                     return report
 
-                live.update(f"[dim]Checking {contract_options['name']}")
+                live.update(Text(f"Checking {contract_options['name']}", style="dim"))
                 output.verbose_print(verbose, f"Checking {contract.name}...")
 
                 with settings.TIMER as timer:

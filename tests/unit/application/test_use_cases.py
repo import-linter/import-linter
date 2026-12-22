@@ -99,6 +99,48 @@ class TestCheckContractsAndPrintReport:
             """
         )
 
+    def test_contract_name_with_brackets_and_closing_tag(self):
+        self._configure(
+            contracts_options=[
+                {"type": "always_passes", "name": "No [legacy] or [/bold] imports"},
+            ]
+        )
+
+        with console.capture() as capture:
+            result = lint_imports(no_logo=True)
+
+        assert result == SUCCESS
+        assert "No [legacy] or [/bold] imports KEPT" in capture.get()
+
+    def test_live_status_does_not_parse_contract_name_as_markup(self, monkeypatch):
+        from io import StringIO
+
+        from rich.console import Console
+        from rich.live import Live
+
+        from importlinter.application import output, use_cases
+
+        self._configure(
+            contracts_options=[
+                {"type": "always_passes", "name": "No [/dim] imports"},
+            ]
+        )
+        terminal_console = Console(file=StringIO(), force_terminal=True, highlight=False)
+
+        class RefreshingLive(Live):
+            def __init__(self, *args, **kwargs):
+                super().__init__(*args, console=terminal_console, **kwargs)
+
+            def update(self, renderable, *, refresh=False):
+                super().update(renderable, refresh=True)
+
+        monkeypatch.setattr(output, "console", terminal_console)
+        monkeypatch.setattr(use_cases, "Live", RefreshingLive)
+
+        result = lint_imports(no_logo=True)
+
+        assert result == SUCCESS
+
     def test_one_failure(self):
         self._configure(
             contracts_options=[
