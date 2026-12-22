@@ -12,9 +12,9 @@ from importlinter.configuration import settings
 from importlinter.domain import fields
 from importlinter.domain.contract import Contract, ContractCheck
 from importlinter.domain.helpers import module_expressions_to_modules
-from importlinter.domain.imports import ImportExpression, Module
+from importlinter.domain.imports import Module
 
-from ._common import format_line_numbers
+from ._common import format_line_numbers, print_match_counts
 
 
 class ForbiddenContract(Contract):
@@ -75,8 +75,8 @@ class ForbiddenContract(Contract):
             ignored_imports=self.ignored_imports,  # type: ignore
             unmatched_alerting=self.unmatched_ignored_imports_alerting,  # type: ignore
         )
-        self._print_match_counts("Allowed imports", import_removal.allowed_match_counts, verbose)
-        self._print_match_counts("Ignored imports", import_removal.ignored_match_counts, verbose)
+        print_match_counts("Allowed imports", import_removal.allowed_match_counts, verbose)
+        print_match_counts("Ignored imports", import_removal.ignored_match_counts, verbose)
 
         source_modules = list(
             module_expressions_to_modules(
@@ -335,20 +335,6 @@ class ForbiddenContract(Contract):
                         pair_names.add((ancestor_or_self, forbidden_name))
 
         return [(Module(source), Module(forbidden)) for source, forbidden in sorted(pair_names)]
-
-    @staticmethod
-    def _print_match_counts(
-        title: str,
-        match_counts: Iterable[tuple[ImportExpression, int]],
-        verbose: bool,
-    ) -> None:
-        match_counts = list(match_counts)
-        if not match_counts:
-            return
-        output.verbose_print(verbose, f"{title}:")
-        for expression, count in match_counts:
-            noun = "import" if count == 1 else "imports"
-            output.verbose_print(verbose, f"  {expression} ({count} matching {noun})")
 
     def _get_direct_chains(
         self,

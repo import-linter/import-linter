@@ -1,5 +1,11 @@
 # Release notes
 
+## latest
+
+### Private modules contracts
+
+* Add an `allowed_imports` option to `private_modules` contracts, to indicate imports that are part of the intended design.
+
 ## 2.18 (2026-12-17)
 
 ### All contracts

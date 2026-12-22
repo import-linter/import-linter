@@ -345,6 +345,32 @@ class TestPrivateModulesContractCheck:
         assert check.kept
         assert check.ignored_import_count == 2
 
+    def test_allowed_imports(self):
+        graph = _build_graph(
+            ("mypackage.other", "mypackage.foo._private"),
+            ("mypackage.foobar", "mypackage.foo._private.child"),
+        )
+        contract = _build_contract(
+            allowed_imports=["mypackage.other -> mypackage.foo._private"],
+        )
+
+        check = contract.check(graph, verbose=False)
+
+        assert not check.kept
+        assert check.ignored_import_count == 0
+        assert [link["importer"] for link in check.metadata["illegal_imports"]] == [
+            "mypackage.foobar"
+        ]
+
+    def test_unmatched_allowed_imports_are_not_reported(self):
+        graph = _build_graph()
+        contract = _build_contract(allowed_imports=["mypackage.other -> mypackage.foo._private"])
+
+        check = contract.check(graph, verbose=False)
+
+        assert check.kept
+        assert check.warnings == []
+
     def test_unmatched_ignore_imports_error_by_default(self):
         graph = _build_graph()
         contract = _build_contract(ignored_imports=["mypackage.other -> mypackage.foo._private"])
