@@ -28,6 +28,18 @@ Supports <a href="index.md#wildcards">wildcards</a>.
     </td>
     </tr>
     <tr>
+      <td><code>allowed_imports</code></td>
+      <td>No</td>
+      <td>A list of imports that are exceptions to the rule, each in the form <code>foo.importer -> bar.imported</code>.
+        These imports are ignored in exactly the same way as <code>ignored_imports</code>, except they indicate
+        imports that are part of the design rather than technical debt, so they aren't counted as ignored imports.
+        <br><br>
+        Supports <a href="index.md#wildcards">wildcards</a>. Expressions that don't match any imports are not reported
+        (<code>unmatched_ignored_imports_alerting</code> does not apply to them).
+        To check what they match, run the linter in <a href="../get_started/run.md#verbose-mode">verbose mode</a>.
+      </td>
+    </tr>
+    <tr>
       <td><code>ignored_imports</code></td>
       <td>No</td>
       <td>See <a href="index.md#options-used-by-multiple-contracts">shared options</a>.</td>

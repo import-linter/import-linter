@@ -9,14 +9,14 @@ without warning.
 from __future__ import annotations
 
 import itertools
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from typing import TypedDict
 
 import grimp
 from grimp import ImportGraph
 
 from importlinter.application import output
-from importlinter.domain.imports import Module
+from importlinter.domain.imports import ImportExpression, Module
 
 
 class Link(TypedDict):
@@ -143,6 +143,23 @@ def _pop_shortest_chains(graph: ImportGraph, importer: str, imported: str):
             for index in range(len(chain) - 1):
                 graph.remove_import(importer=chain[index], imported=chain[index + 1])
             yield chain
+
+
+def print_match_counts(
+    title: str,
+    match_counts: Iterable[tuple[ImportExpression, int]],
+    verbose: bool,
+) -> None:
+    """
+    In verbose mode, print how many imports each expression matched.
+    """
+    match_counts = list(match_counts)
+    if not match_counts:
+        return
+    output.verbose_print(verbose, f"{title}:")
+    for expression, count in match_counts:
+        noun = "import" if count == 1 else "imports"
+        output.verbose_print(verbose, f"  {expression} ({count} matching {noun})")
 
 
 def format_line_numbers(line_numbers: Sequence[int | None]) -> str:

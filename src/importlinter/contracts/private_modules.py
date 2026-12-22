@@ -8,7 +8,7 @@ from importlinter.application import contract_utils, output
 from importlinter.domain import fields, helpers
 from importlinter.domain.contract import Contract, ContractCheck, InvalidContractOptions
 
-from ._common import Link
+from ._common import Link, print_match_counts
 
 
 class PrivateModulesContract(Contract):
@@ -36,9 +36,14 @@ class PrivateModulesContract(Contract):
                           other modules are not checked. If not supplied, the private modules in
                           all of the root packages are checked.
                           (Optional.)
+        - allowed_imports: A set of ImportExpressions. These imports are part of the intended
+                          design, so are allowed even though they would otherwise break the
+                          contract. Expressions that don't match any imports are not reported.
+                          (Optional.)
         - ignored_imports: A set of ImportExpressions. These imports will be ignored: if the import
                           would cause a contract to be broken, adding it to the set will cause
-                          the contract be kept instead. (Optional.)
+                          the contract be kept instead. Unlike allowed imports, they are counted
+                          in the output as ignored imports. (Optional.)
         - unmatched_ignored_imports_alerting: Decides how to report when the expression in the
                           `ignored_imports` set is not found in the graph. Valid values are
                           "none", "warn", "error". Default value is "error".
@@ -51,6 +56,7 @@ class PrivateModulesContract(Contract):
     packages_with_private_modules = fields.SetField(
         subfield=fields.ModuleExpressionField(), required=False
     )
+    allowed_imports = fields.SetField(subfield=fields.ImportExpressionField(), required=False)
     ignored_imports = fields.SetField(subfield=fields.ImportExpressionField(), required=False)
     unmatched_ignored_imports_alerting = fields.EnumField(
         contract_utils.AlertLevel, default=contract_utils.AlertLevel.ERROR
@@ -75,11 +81,14 @@ class PrivateModulesContract(Contract):
             )
 
     def check(self, graph: grimp.ImportGraph, verbose: bool, **kwargs: Any) -> ContractCheck:
-        import_removal = contract_utils.remove_ignored_imports_and_report(
+        import_removal = contract_utils.remove_allowed_and_ignored_imports(
             graph=graph,
+            allowed_imports=self.allowed_imports,  # type: ignore
             ignored_imports=self.ignored_imports,  # type: ignore
             unmatched_alerting=self.unmatched_ignored_imports_alerting,  # type: ignore
         )
+        print_match_counts("Allowed imports", import_removal.allowed_match_counts, verbose)
+        print_match_counts("Ignored imports", import_removal.ignored_match_counts, verbose)
 
         modules_to_check = self._get_modules_to_check_imports_of(graph)
         illegal_imports: set[tuple[str, str]] = set()

@@ -46,5 +46,6 @@
 * [Uday Raj](https://github.com/udayraj1238)
 * [Viraj Ravani](https://github.com/v3ravani)
 * [Vladimir Roshchin](https://github.com/even-even)
+* [wolfgang-aura](https://github.com/wolfgang-aura)
 * [Yunus Emre Ozen](https://github.com/ozenyunus35)
 * [zerone0x](https://github.com/zerone0x)
