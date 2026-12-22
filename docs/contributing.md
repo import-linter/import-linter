@@ -22,18 +22,25 @@ If you are proposing a feature:
 
 ## Submitting pull requests
 
-Before spending time working on a pull request, we highly recommend filing a GitHub issue and engaging with the
-project maintainers to align on the direction you're planning to take. This can save a lot of your
-precious time!
+Before spending time working on a pull request,
+we recommend filing a GitHub issue and engaging with the [project maintainers](authors.md#maintainers)
+to align on the direction you're planning to take.
 
 This doesn't apply to trivial pull requests such as spelling corrections.
 
-For merging, you should:
+We welcome pull requests that solve real problems faced by developers.
+Please don't submit work that fixes hypothetical problems,
+as it diverts our attention from what's important.
+
+### Checklist
+
+Before requesting review:
 
 1. Include passing tests (run `just test-all`).
 2. Update documentation when there's new API, functionality etc.
 3. Add a note to `docs/release_notes.md` about the changes.
 4. Add yourself to `docs/authors.md` (in alphabetical order).
+5. In the PR description, describe the real world problem this solves for you.
 
 ## Development
 
