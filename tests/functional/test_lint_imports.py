@@ -413,6 +413,41 @@ class TestSessionBooleanValidation:
                 in result.output
             )
 
+    def test_invalid_session_option_in_unselected_config_file_fails_and_names_the_file(
+        self, tmp_path, monkeypatch
+    ):
+        contract = (
+            "[importlinter:contract:{id}]\n"
+            "name = Kept\n"
+            "type = forbidden\n"
+            "source_modules = testpackage.high.blue.one\n"
+            "forbidden_modules = testpackage.low\n"
+        )
+        main = tmp_path / "main.ini"
+        main.write_text(
+            "[importlinter]\nroot_package = testpackage\n" + contract.format(id="one"),
+            encoding="utf-8",
+        )
+        extra = tmp_path / "extra.ini"
+        extra.write_text(
+            "[importlinter]\n"
+            "root_package = testpackage\n"
+            "exclude_type_checking_imports = TRUE_TYPO\n" + contract.format(id="two"),
+            encoding="utf-8",
+        )
+        monkeypatch.chdir(testpackage_directory)
+
+        result = CliRunner().invoke(
+            cli.lint_imports_command,
+            [str(main), str(extra), "--contract=one", "--no-logo", "--no-cache"],
+        )
+
+        assert result.exit_code == cli.EXIT_STATUS_ERROR
+        output = " ".join(result.output.split())
+        assert "Invalid 'exclude_type_checking_imports'" in output
+        assert "extra.ini" in output
+        assert "Traceback" not in result.output
+
     @pytest.mark.parametrize(
         "option_name",
         ("include_external_packages", "exclude_type_checking_imports"),
@@ -447,8 +482,10 @@ class TestSessionBooleanValidation:
         )
 
         assert result.exit_code == cli.EXIT_STATUS_ERROR
-        assert f"Invalid '{option_name}'" in result.output
-        assert expected_detail in result.output
+        # The message includes the path to the config file, which can make the console wrap it.
+        output = " ".join(result.output.split())
+        assert f"Invalid '{option_name}'" in output
+        assert expected_detail in output
         assert "Traceback" not in result.output
 
     @pytest.mark.parametrize(
@@ -501,6 +538,8 @@ class TestSessionBooleanValidation:
         )
 
         assert result.exit_code == cli.EXIT_STATUS_ERROR
-        assert f"Invalid '{option_name}'" in result.output
-        assert expected_detail in result.output
+        # The message includes the path to the config file, which can make the console wrap it.
+        output = " ".join(result.output.split())
+        assert f"Invalid '{option_name}'" in output
+        assert expected_detail in output
         assert "Traceback" not in result.output

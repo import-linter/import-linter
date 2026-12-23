@@ -41,6 +41,16 @@
 * Validate the `include_external_packages` and `exclude_type_checking_imports` session options
   using case-insensitive `true`/`false` values. Invalid values now raise a configuration error
   instead of being silently treated as false.
+* Change the session options (the top level configuration) returned by `api.read_configuration` and
+  passed to contracts as `session_options`:
+    * `include_external_packages` and `exclude_type_checking_imports` are now always present, as booleans
+      defaulting to `False`. Previously they were only present if explicitly configured, and were strings
+      (e.g. `"True"`).
+    * Options that Import Linter doesn't recognize are no longer included.
+    * Add `SessionOptionsDict`, a `TypedDict` describing these options, which can be used to annotate
+      `session_options` in custom contract types.
+    * Add `UserOptionsDict`, a `TypedDict` describing the return value of `api.read_configuration`.
+      Both can be imported from `importlinter`.
 
 ## 2.17 (2026-11-18)
 

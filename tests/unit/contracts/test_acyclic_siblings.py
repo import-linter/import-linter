@@ -331,7 +331,12 @@ def _build_contract(
         contract_options["broken_contract_guidance"] = broken_contract_guidance
     return AcyclicSiblingsContract(
         name="My contract",
-        session_options={"root_packages": ["pkg"]},
+        session_options={
+            "root_packages": ["pkg"],
+            "include_external_packages": False,
+            "exclude_type_checking_imports": False,
+            "contract_types": [],
+        },
         contract_options=contract_options,
     )
 

@@ -16,7 +16,12 @@ from importlinter.application.user_options import InvalidUserOptions
             "testpackage",
             "setup.cfg",
             dict(
-                session_options={"root_packages": ["testpackage"]},
+                session_options={
+                    "root_packages": ["testpackage"],
+                    "include_external_packages": False,
+                    "exclude_type_checking_imports": False,
+                    "contract_types": [],
+                },
                 contracts_options=[
                     {
                         "name": "Test independence contract",
@@ -38,7 +43,12 @@ from importlinter.application.user_options import InvalidUserOptions
             "multipleroots",
             ".multiplerootskeptcontract.ini",
             dict(
-                session_options={"root_packages": ["rootpackageblue", "rootpackagegreen"]},
+                session_options={
+                    "root_packages": ["rootpackageblue", "rootpackagegreen"],
+                    "include_external_packages": False,
+                    "exclude_type_checking_imports": False,
+                    "contract_types": [],
+                },
                 contracts_options=[
                     {
                         "name": "Multiple roots kept contract",
@@ -54,7 +64,12 @@ from importlinter.application.user_options import InvalidUserOptions
             "testpackage",
             ".setup.toml",
             dict(
-                session_options={"root_packages": ["testpackage"]},
+                session_options={
+                    "root_packages": ["testpackage"],
+                    "include_external_packages": False,
+                    "exclude_type_checking_imports": False,
+                    "contract_types": [],
+                },
                 contracts_options=[
                     {
                         "name": "Test independence contract",
@@ -75,7 +90,12 @@ from importlinter.application.user_options import InvalidUserOptions
             "testpackage",
             "importlinter.toml",
             dict(
-                session_options={"root_packages": ["testpackage"]},
+                session_options={
+                    "root_packages": ["testpackage"],
+                    "include_external_packages": False,
+                    "exclude_type_checking_imports": False,
+                    "contract_types": [],
+                },
                 contracts_options=[
                     {
                         "name": "Test independence contract",
@@ -120,7 +140,12 @@ def test_read_config_default_toml_filename(tmp_path, monkeypatch):
     result = api.read_configuration()
 
     assert result == dict(
-        session_options={"root_packages": ["testpackage"]},
+        session_options={
+            "root_packages": ["testpackage"],
+            "include_external_packages": False,
+            "exclude_type_checking_imports": False,
+            "contract_types": [],
+        },
         contracts_options=[
             {
                 "id": "test-independence",
@@ -245,8 +270,9 @@ def test_read_config_rejects_invalid_session_booleans(
             "exclude_type_checking_imports = False\n",
             {
                 "root_packages": ["testpackage"],
-                "include_external_packages": "TRUE",
-                "exclude_type_checking_imports": "False",
+                "include_external_packages": True,
+                "exclude_type_checking_imports": False,
+                "contract_types": [],
             },
         ),
         (
@@ -257,8 +283,9 @@ def test_read_config_rejects_invalid_session_booleans(
             'exclude_type_checking_imports = "FALSE"\n',
             {
                 "root_packages": ["testpackage"],
-                "include_external_packages": "True",
-                "exclude_type_checking_imports": "FALSE",
+                "include_external_packages": True,
+                "exclude_type_checking_imports": False,
+                "contract_types": [],
             },
         ),
         (
@@ -268,13 +295,14 @@ def test_read_config_rejects_invalid_session_booleans(
             "exclude_type_checking_imports = false\n",
             {
                 "root_packages": ["testpackage"],
-                "include_external_packages": "TRUE",
-                "exclude_type_checking_imports": "False",
+                "include_external_packages": True,
+                "exclude_type_checking_imports": False,
+                "contract_types": [],
             },
         ),
     ),
 )
-def test_read_config_preserves_raw_session_boolean_values(
+def test_read_config_parses_session_boolean_values(
     tmp_path, filename, contents, expected_session_options
 ):
     config_file = tmp_path / filename

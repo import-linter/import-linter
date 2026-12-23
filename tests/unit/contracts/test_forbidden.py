@@ -290,7 +290,12 @@ class TestForbiddenContract:
         graph = self._build_graph()
         contract = ForbiddenContract(
             name="Forbid contract",
-            session_options={"root_packages": ["mypackage"]},
+            session_options={
+                "root_packages": ["mypackage"],
+                "include_external_packages": False,
+                "exclude_type_checking_imports": False,
+                "contract_types": [],
+            },
             contract_options={
                 "source_modules": ("mypackage.one",),
                 "forbidden_modules": "mypackage.purple",
@@ -901,7 +906,12 @@ class TestForbiddenContract:
         graph = self._build_graph()
         contract = ForbiddenContract(
             name="Forbid contract",
-            session_options={"root_packages": ["mypackage"]},
+            session_options={
+                "root_packages": ["mypackage"],
+                "include_external_packages": False,
+                "exclude_type_checking_imports": False,
+                "contract_types": [],
+            },
             contract_options={
                 "source_modules": ("mypackage.one", "mypackage.two", "mypackage.three"),
                 "forbidden_modules": "mypackage.purple",
@@ -1035,7 +1045,7 @@ class TestForbiddenContract:
     ):
         session_options = {"root_packages": ["mypackage"]}
         if include_external_packages:
-            session_options["include_external_packages"] = "True"
+            session_options["include_external_packages"] = True
 
         contract_options = {
             "source_modules": source_modules
@@ -1128,7 +1138,12 @@ class TestForbiddenContractQueryDirection:
             for verbose in (False, True):
                 contract = ForbiddenContract(
                     name="Forbid contract",
-                    session_options={"root_packages": ["mypackage"]},
+                    session_options={
+                        "root_packages": ["mypackage"],
+                        "include_external_packages": False,
+                        "exclude_type_checking_imports": False,
+                        "contract_types": [],
+                    },
                     contract_options={
                         "source_modules": source_modules,
                         "forbidden_modules": forbidden_modules,
@@ -1230,7 +1245,7 @@ class TestForbiddenContractForNamespacePackages:
     ):
         session_options = {"root_packages": root_packages}
         if include_external_packages:
-            session_options["include_external_packages"] = "True"
+            session_options["include_external_packages"] = True
 
         return ForbiddenContract(
             name="Forbid contract",
@@ -1245,7 +1260,12 @@ class TestForbiddenContractForNamespacePackages:
 def test_render_broken_contract():
     contract = ForbiddenContract(
         name="Forbid contract",
-        session_options={"root_packages": ["mypackage"]},
+        session_options={
+            "root_packages": ["mypackage"],
+            "include_external_packages": False,
+            "exclude_type_checking_imports": False,
+            "contract_types": [],
+        },
         contract_options={
             "source_modules": ("mypackage.one", "mypackage.two", "mypackage.three"),
             "forbidden_modules": (
@@ -1344,7 +1364,12 @@ def test_render_broken_contract_guidance(
 
     contract = ForbiddenContract(
         name="Forbid contract",
-        session_options={"root_packages": ["mypackage"]},
+        session_options={
+            "root_packages": ["mypackage"],
+            "include_external_packages": False,
+            "exclude_type_checking_imports": False,
+            "contract_types": [],
+        },
         contract_options=contract_options,
     )
     check = ContractCheck(
@@ -1438,7 +1463,12 @@ class TestVerbosePrint:
         )
         contract = ForbiddenContract(
             name="Forbid contract",
-            session_options={"root_packages": ["mypackage"]},
+            session_options={
+                "root_packages": ["mypackage"],
+                "include_external_packages": False,
+                "exclude_type_checking_imports": False,
+                "contract_types": [],
+            },
             contract_options={
                 "source_modules": ("mypackage.one", "mypackage.two", "mypackage.three"),
                 "forbidden_modules": (
