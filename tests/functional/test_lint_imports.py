@@ -299,6 +299,53 @@ def test_logging_configuration_respects_verbose_flag(verbose, capsys):
     assert ("Wrote data cache file" in captured.out) == verbose
 
 
+class TestQuietFlag:
+    @pytest.mark.parametrize("command", (cli.lint_imports_command, cli.lint_command))
+    @pytest.mark.parametrize("flag", ("--quiet", "-q"))
+    def test_kept_contract_outputs_nothing(self, command, flag, monkeypatch):
+        monkeypatch.chdir(testpackage_directory)
+
+        result = CliRunner().invoke(command, [flag, "--no-cache", ".customkeptcontract.ini"])
+
+        assert result.exit_code == cli.EXIT_STATUS_SUCCESS
+        assert result.output == ""
+
+    @pytest.mark.parametrize("command", (cli.lint_imports_command, cli.lint_command))
+    def test_broken_contract_outputs_only_broken_details(self, command, monkeypatch):
+        monkeypatch.chdir(testpackage_directory)
+
+        result = CliRunner().invoke(command, ["--quiet", "--no-cache", ".brokencontract.ini"])
+
+        assert result.exit_code == cli.EXIT_STATUS_ERROR
+        assert "Broken contracts" in result.output
+        assert "Expected broken contract" in result.output
+        assert "Analyzed" not in result.output
+        assert "Contracts:" not in result.output
+        assert "Import Linter" not in result.output
+
+    def test_error_still_outputs_without_logo(self, monkeypatch):
+        monkeypatch.chdir(testpackage_directory)
+
+        result = CliRunner().invoke(
+            cli.lint_imports_command, ["--quiet", "--no-cache", ".nonexistentcontract.ini"]
+        )
+
+        assert result.exit_code == cli.EXIT_STATUS_ERROR
+        assert "Could not find .nonexistentcontract.ini." in result.output
+        assert "Import Linter" not in result.output
+
+    @pytest.mark.parametrize("command", (cli.lint_imports_command, cli.lint_command))
+    def test_cannot_combine_quiet_and_verbose(self, command, monkeypatch):
+        monkeypatch.chdir(testpackage_directory)
+
+        result = CliRunner().invoke(
+            command, ["--quiet", "--verbose", "--no-cache", ".customkeptcontract.ini"]
+        )
+
+        assert result.exit_code == 2
+        assert "Cannot use --quiet and --verbose together." in result.output
+
+
 @pytest.mark.parametrize("command", (cli.lint_imports_command, cli.import_linter))
 def test_versions(command):
     runner = CliRunner()

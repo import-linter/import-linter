@@ -21,6 +21,12 @@ EXIT_STATUS_ERROR = 1
 def check_options(f):
     """Decorator that applies all check command options."""
     f = click.option(
+        "--quiet",
+        "-q",
+        is_flag=True,
+        help="Only output broken contracts, warnings, and errors.",
+    )(f)
+    f = click.option(
         "--verbose",
         is_flag=True,
         help="Noisily output progress as we go along.",
@@ -64,7 +70,11 @@ def _run_check(
     show_timings: bool,
     no_logo: bool,
     verbose: bool,
+    quiet: bool,
 ) -> None:
+    if quiet and verbose:
+        raise click.UsageError("Cannot use --quiet and --verbose together.")
+
     exit_code = lint_imports(
         config_filename=config,
         config_filenames=config_files,
@@ -75,6 +85,7 @@ def _run_check(
         show_timings=show_timings,
         no_logo=no_logo,
         verbose=verbose,
+        quiet=quiet,
     )
     sys.exit(exit_code)
 
@@ -223,6 +234,7 @@ def lint_imports(
     no_logo: bool = False,
     verbose: bool = False,
     config_filenames: tuple[str, ...] = (),
+    quiet: bool = False,
 ) -> int:
     """
     Check that a project adheres to a set of contracts.
@@ -242,6 +254,7 @@ def lint_imports(
         verbose:            if True, noisily output progress as it goes along.
         config_filenames:   further config files to check in the same run. The graph is only
                             built once for files that share the same top-level configuration.
+        quiet:              if True, only output broken contracts, warnings, and errors.
 
     Returns:
         EXIT_STATUS_SUCCESS or EXIT_STATUS_ERROR.
@@ -262,6 +275,7 @@ def lint_imports(
         show_timings=show_timings,
         no_logo=no_logo,
         verbose=verbose,
+        quiet=quiet,
     )
 
     if passed:

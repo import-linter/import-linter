@@ -56,6 +56,7 @@ def lint_imports(
     no_logo: bool = False,
     verbose: bool = False,
     config_filenames: Sequence[str] = (),
+    quiet: bool = False,
 ) -> bool:
     """
     Analyse whether a Python package follows a set of contracts, and report on the results.
@@ -76,11 +77,15 @@ def lint_imports(
                             independently, and an import graph is only built once for each
                             distinct graph configuration. If config_filename is also supplied,
                             it is treated as the first file.
+        quiet:              if True, only output broken contracts, warnings, and errors.
 
     Returns:
         True if the linting passed, False if it didn't.
     """
-    if not no_logo:
+    if verbose and quiet:
+        raise ValueError("Cannot use verbose and quiet together.")
+
+    if not (no_logo or quiet):
         rendering.print_title()
 
     output.verbose_print(verbose, "Verbose mode.")
@@ -90,7 +95,12 @@ def lint_imports(
             _validate_contracts_present(config_source)
         _register_built_in_contract_types()
         report = _create_report_from_sources(
-            config_sources, limit_to_contracts, cache_dir, show_timings, verbose
+            config_sources,
+            limit_to_contracts,
+            cache_dir,
+            show_timings,
+            verbose,
+            quiet=quiet,
         )
     except Exception as e:
         if is_debug_mode:
@@ -98,7 +108,7 @@ def lint_imports(
         render_exception(e)
         return FAILURE
 
-    render_report(report)
+    render_report(report, quiet=quiet)
 
     if report.contains_failures:
         return FAILURE
@@ -304,6 +314,7 @@ def _create_report_from_sources(
     cache_dir: str | None | type[NotSupplied] = NotSupplied,
     show_timings: bool = False,
     verbose: bool = False,
+    quiet: bool = False,
 ) -> Report:
     """
     Check the contracts from one or more config sources, returning a report on the results.
@@ -345,7 +356,7 @@ def _create_report_from_sources(
             if graph_count > 1
             else ":brick: Building graph..."
         )
-        with _get_spinner(spinner_message, verbose):
+        with _get_spinner(spinner_message, disable=verbose or quiet):
             with settings.TIMER as timer:
                 graph = _build_graph(
                     root_package_names=user_options.session_options["root_packages"],
@@ -385,6 +396,7 @@ def _create_report_from_sources(
             for config_source, contract_options in selected_contracts
         ],
         verbose=verbose,
+        quiet=quiet,
     )
 
 
@@ -447,9 +459,9 @@ def _normalize_user_options(user_options: UserOptions) -> UserOptions:
     return normalized_options
 
 
-def _get_spinner(message: str, verbose: bool) -> contextlib.AbstractContextManager:
-    if verbose:
-        # The output in verbose mode interferes with the spinner so we disable it.
+def _get_spinner(message: str, disable: bool) -> contextlib.AbstractContextManager:
+    if disable:
+        # Disable the spinner when verbose (output interferes) or quiet (no progress output).
         return contextlib.nullcontext()
     else:
         return console.status(message, spinner="point")
@@ -514,6 +526,7 @@ def _check_contracts(
     report: Report,
     contracts_to_check: list[tuple[type[Contract], dict[str, Any], dict[str, Any], ImportGraph]],
     verbose: bool,
+    quiet: bool = False,
 ) -> Report:
     """
     Check each contract against its graph, adding the results to the report.
@@ -522,9 +535,12 @@ def _check_contracts(
         contracts_to_check: (contract class, contract options, session options, graph) for
                             each contract.
     """
-    contract_checking_progress = _get_contract_checking_progress(verbose)
+    contract_checking_progress = _get_contract_checking_progress(disable=verbose or quiet)
+    live_context: contextlib.AbstractContextManager[Live | None] = (
+        contextlib.nullcontext() if quiet else Live(transient=True)
+    )
     with contract_checking_progress:
-        with Live(transient=True) as live:
+        with live_context as live:
             for (
                 contract_class,
                 contract_options,
@@ -541,7 +557,8 @@ def _check_contracts(
                     report.add_invalid_contract_options(contract_options["name"], e)
                     return report
 
-                live.update(f"[dim]Checking {contract_options['name']}")
+                if live is not None:
+                    live.update(f"[dim]Checking {contract_options['name']}")
                 output.verbose_print(verbose, f"Checking {contract.name}...")
 
                 with settings.TIMER as timer:
@@ -559,12 +576,12 @@ def _check_contracts(
     return report
 
 
-def _get_contract_checking_progress(verbose: bool) -> Progress:
+def _get_contract_checking_progress(disable: bool) -> Progress:
     return Progress(
         TextColumn(":face_with_monocle: Checking contracts"),
         BarColumn(),
         MofNCompleteColumn(),
-        disable=verbose,
+        disable=disable,
         transient=True,
     )
 

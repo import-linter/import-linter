@@ -311,6 +311,53 @@ class TestCheckContractsAndPrintReport:
             """
         )
 
+    def test_quiet_all_successful(self):
+        self._configure(
+            contracts_options=[
+                {"type": "always_passes", "name": "Contract foo"},
+                {"type": "always_passes", "name": "Contract bar"},
+            ]
+        )
+
+        with console.capture() as capture:
+            result = lint_imports(quiet=True)
+
+        assert result == SUCCESS
+        assert capture.get() == ""
+
+    def test_quiet_one_failure(self):
+        self._configure(
+            contracts_options=[
+                {"type": "always_fails", "name": "Contract foo"},
+                {"type": "always_passes", "name": "Contract bar"},
+            ]
+        )
+
+        with console.capture() as capture:
+            result = lint_imports(quiet=True)
+
+        assert result == FAILURE
+        assert capture.get() == dedent(
+            """\
+            ----------------
+            Broken contracts
+            ----------------
+
+            Contract foo
+            ------------
+
+            This contract will always fail.
+            """
+        )
+
+    def test_quiet_and_verbose_raises_value_error(self):
+        self._configure(
+            contracts_options=[{"type": "always_passes", "name": "Contract foo"}],
+        )
+
+        with pytest.raises(ValueError, match="Cannot use verbose and quiet together."):
+            lint_imports(verbose=True, quiet=True)
+
     @pytest.mark.parametrize(
         "cache_dir, expected_graph_building_output",
         (

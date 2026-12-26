@@ -2,6 +2,10 @@
 
 ## latest
 
+### CLI
+
+* Add `-q` / `--quiet` option to `lint-imports` and `import-linter lint` commands to suppress output unless there are broken contracts, warnings, or errors.
+
 ### Private modules contracts
 
 * Add an `allowed_imports` option to `private_modules` contracts, to indicate imports that are part of the intended design.

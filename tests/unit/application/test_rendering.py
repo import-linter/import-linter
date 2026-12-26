@@ -1,8 +1,12 @@
+from textwrap import dedent
+
 import pytest
 from grimp import ImportGraph
 
 from importlinter.application import rendering
 from importlinter.application.output import console
+from importlinter.application.ports.reporting import Report
+from importlinter.domain.contract import InvalidContractOptions
 from tests.helpers.contracts import AlwaysFailsContract, AlwaysPassesContract
 
 
@@ -66,3 +70,118 @@ class TestRenderContractResultLine:
 )
 def test_format_duration(milliseconds, expected):
     assert rendering.format_duration(milliseconds) == expected
+
+
+class TestRenderReportQuiet:
+    def test_all_kept_no_warnings_outputs_nothing(self):
+        report = Report(graph=ImportGraph(), show_timings=True, graph_building_duration=5)
+        contract = AlwaysPassesContract(
+            name="My contract", session_options={}, contract_options={}
+        )
+        report.add_contract_check(contract, contract.check(ImportGraph(), verbose=False), 10)
+
+        with console.capture() as capture:
+            rendering.render_report(report, quiet=True)
+
+        assert capture.get() == ""
+
+    def test_broken_contract_outputs_only_broken_details(self):
+        report = Report(graph=ImportGraph(), show_timings=False, graph_building_duration=5)
+        kept = AlwaysPassesContract(name="Kept contract", session_options={}, contract_options={})
+        broken = AlwaysFailsContract(
+            name="Broken contract", session_options={}, contract_options={}
+        )
+        report.add_contract_check(kept, kept.check(ImportGraph(), verbose=False), 10)
+        report.add_contract_check(broken, broken.check(ImportGraph(), verbose=False), 10)
+
+        with console.capture() as capture:
+            rendering.render_report(report, quiet=True)
+
+        assert capture.get() == dedent(
+            """\
+            ----------------
+            Broken contracts
+            ----------------
+
+            Broken contract
+            ---------------
+
+            This contract will always fail.
+            """
+        )
+
+    def test_warnings_without_broken_contracts(self):
+        report = Report(graph=ImportGraph(), show_timings=False, graph_building_duration=5)
+        contract = AlwaysPassesContract(
+            name="My contract",
+            session_options={},
+            contract_options={"warnings": ["A warning."]},
+        )
+        report.add_contract_check(contract, contract.check(ImportGraph(), verbose=False), 10)
+
+        with console.capture() as capture:
+            rendering.render_report(report, quiet=True)
+
+        assert capture.get() == dedent(
+            """\
+            --------
+            Warnings
+            --------
+
+            My contract
+            -----------
+
+            - A warning.
+            """
+        )
+
+    def test_warnings_and_broken_contracts(self):
+        report = Report(graph=ImportGraph(), show_timings=False, graph_building_duration=5)
+        contract = AlwaysFailsContract(
+            name="Broken contract",
+            session_options={},
+            contract_options={"warnings": ["A warning."]},
+        )
+        report.add_contract_check(contract, contract.check(ImportGraph(), verbose=False), 10)
+
+        with console.capture() as capture:
+            rendering.render_report(report, quiet=True)
+
+        assert capture.get() == dedent(
+            """\
+            --------
+            Warnings
+            --------
+
+            Broken contract
+            ---------------
+
+            - A warning.
+
+
+            ----------------
+            Broken contracts
+            ----------------
+
+            Broken contract
+            ---------------
+
+            This contract will always fail.
+            """
+        )
+
+    def test_could_not_run_still_renders_errors(self):
+        report = Report(graph=ImportGraph(), show_timings=False, graph_building_duration=5)
+        report.add_invalid_contract_options(
+            "My contract", InvalidContractOptions({"some_field": "Invalid value."})
+        )
+
+        with console.capture() as capture:
+            rendering.render_report(report, quiet=True)
+
+        assert capture.get() == dedent(
+            """\
+            Contract "My contract" is not configured correctly:
+                some_field: Invalid value.
+            """
+        )

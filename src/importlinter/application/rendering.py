@@ -32,12 +32,22 @@ def print_title() -> None:
         output.print_heading("Import Linter", output.HEADING_LEVEL_ONE)
 
 
-def render_report(report: Report) -> None:
+def render_report(report: Report, quiet: bool = False) -> None:
     """
     Output the supplied report to the console.
     """
     if report.could_not_run:
         _render_could_not_run(report)
+        return
+
+    if quiet:
+        if report.warnings_count:
+            _render_warnings(report)
+        if report.broken_count:
+            if report.warnings_count:
+                output.new_line()
+                output.new_line()
+            _render_broken_contracts_details(report)
         return
 
     if report.graph_count > 1 or report.show_timings:

@@ -42,6 +42,8 @@ lint-imports
   Hide the logo at startup. (Optional.)
 - `--verbose`:
   Noisily output progress as it goes along. (Optional.)
+- `-q`, `--quiet`:
+  Only output broken contracts, warnings, and errors. Cannot be used with `--verbose`. (Optional.)
 - `--version`:
   Display the version of Import Linter and exit. (Optional.)
 
@@ -105,6 +107,14 @@ lint-imports --show-timings
 
 ```console
 lint-imports --verbose
+```
+
+#### Quiet mode
+
+Only output broken contracts, warnings, and errors:
+
+```console
+lint-imports --quiet
 ```
 
 #### Debug mode
