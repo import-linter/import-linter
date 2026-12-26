@@ -535,18 +535,29 @@ def _check_contracts(
         contracts_to_check: (contract class, contract options, session options, graph) for
                             each contract.
     """
-    contract_checking_progress = _get_contract_checking_progress(disable=verbose or quiet)
+    # In rich 14.2.0, Progress(disable=True, transient=True) still emits a trailing newline on
+    # exit, so skip creating it altogether when progress output is disabled.
+    progress_context: contextlib.AbstractContextManager[Progress | None] = (
+        contextlib.nullcontext()
+        if verbose or quiet
+        else _get_contract_checking_progress(disable=False)
+    )
     live_context: contextlib.AbstractContextManager[Live | None] = (
         contextlib.nullcontext() if quiet else Live(transient=True)
     )
-    with contract_checking_progress:
+    with progress_context as contract_checking_progress:
         with live_context as live:
+            tracked_contracts = (
+                contracts_to_check
+                if contract_checking_progress is None
+                else contract_checking_progress.track(contracts_to_check)
+            )
             for (
                 contract_class,
                 contract_options,
                 session_options,
                 graph,
-            ) in contract_checking_progress.track(contracts_to_check):
+            ) in tracked_contracts:
                 try:
                     contract = contract_class(
                         name=contract_options["name"],
