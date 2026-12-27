@@ -17,7 +17,13 @@ from rich.progress import (
 )
 
 from ..application import rendering
-from ..domain.contract import Contract, InvalidContractOptions, registry
+from ..domain.contract import (
+    Contract,
+    InvalidContractOptions,
+    NoSuchContractType,
+    format_unrecognized_contract_type_message,
+    registry,
+)
 from ..domain.fields import BooleanField, ValidationError
 from .output import console
 from . import output
@@ -388,7 +394,7 @@ def _create_report_from_sources(
         report,
         [
             (
-                _get_contract_class(config_source, contract_options["type"]),
+                _get_contract_class(config_source, contract_options),
                 contract_options,
                 config_source.user_options.session_options,
                 graphs[_graph_key(config_source.user_options)],
@@ -400,7 +406,9 @@ def _create_report_from_sources(
     )
 
 
-def _get_contract_class(config_source: ConfigSource, contract_type: str) -> type[Contract]:
+def _get_contract_class(
+    config_source: ConfigSource, contract_options: dict[str, Any]
+) -> type[Contract]:
     """
     Return the class for a contract type, as seen from the supplied config source.
 
@@ -408,10 +416,23 @@ def _get_contract_class(config_source: ConfigSource, contract_type: str) -> type
     available to contracts in that same file, and they may replace a built-in type
     without affecting contracts in other files.
     """
+    contract_type = contract_options["type"]
     own_contract_types = dict(_get_plugin_contract_types(config_source.user_options))
-    if contract_type in own_contract_types:
+    if isinstance(contract_type, str) and contract_type in own_contract_types:
         return own_contract_types[contract_type]
-    return registry.get_contract_class(contract_type)
+    try:
+        return registry.get_contract_class(contract_type)
+    except NoSuchContractType:
+        location = _display_filename(config_source.filename) if config_source.filename else None
+        available_names = {*registry.get_registered_names(), *own_contract_types}
+        raise NoSuchContractType(
+            format_unrecognized_contract_type_message(
+                contract_type,
+                available_names,
+                contract_name=contract_options.get("name"),
+                location=location,
+            )
+        ) from None
 
 
 def _graph_key(user_options: UserOptions) -> tuple:

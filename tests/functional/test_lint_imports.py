@@ -202,6 +202,51 @@ def test_lint_imports_rejects_nested_layers(tmp_path, monkeypatch):
     assert "Traceback" not in result.output
 
 
+def test_lint_imports_reports_unrecognized_contract_type(tmp_path, monkeypatch):
+    config = tmp_path / ".importlinter"
+    config.write_text(
+        "[importlinter]\n"
+        "root_package = testpackage\n"
+        "[importlinter:contract:bad]\n"
+        "name = Bad contract\n"
+        "type = layer\n"
+    )
+    monkeypatch.chdir(testpackage_directory)
+
+    result = CliRunner().invoke(cli.lint_imports_command, [str(config), "--no-logo"])
+
+    assert result.exit_code == cli.EXIT_STATUS_ERROR
+    normalized_output = " ".join(result.output.split())
+    assert "Contract 'Bad contract' in" in normalized_output
+    assert "has unrecognized contract type 'layer'." in normalized_output
+    assert "Did you mean 'layers'?" in normalized_output
+    assert "Available contract types:" in normalized_output
+    assert "layers" in normalized_output
+    assert "Traceback" not in normalized_output
+
+
+@pytest.mark.parametrize("raw_type, expected_type", (("123", "123"), ('["layers"]', "['layers']")))
+def test_lint_imports_reports_non_string_toml_contract_type(
+    tmp_path, monkeypatch, raw_type, expected_type
+):
+    config = tmp_path / "importlinter.toml"
+    config.write_text(
+        f'root_package = "testpackage"\n[[contracts]]\nname = "Bad contract"\ntype = {raw_type}\n'
+    )
+    monkeypatch.chdir(testpackage_directory)
+
+    result = CliRunner().invoke(cli.lint_imports_command, [str(config), "--no-logo"])
+
+    assert result.exit_code == cli.EXIT_STATUS_ERROR
+    normalized_output = " ".join(result.output.split())
+    assert "Contract 'Bad contract' in" in normalized_output
+    assert f"has unrecognized contract type '{expected_type}'." in normalized_output
+    assert "Available contract types:" in normalized_output
+    assert "not iterable" not in normalized_output
+    assert "unhashable" not in normalized_output
+    assert "Traceback" not in normalized_output
+
+
 class TestMultipleConfigFiles:
     @pytest.mark.parametrize("command", (cli.lint_imports_command, cli.lint_command))
     def test_checks_contracts_from_all_files(self, command, monkeypatch):

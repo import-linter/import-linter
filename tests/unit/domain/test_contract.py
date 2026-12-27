@@ -151,6 +151,54 @@ class TestContractRegistry:
         else:
             assert expected_result == registry.get_contract_class(name)
 
+    @pytest.mark.parametrize(
+        "registered_names, requested_name, expected_message",
+        (
+            (
+                ("foo", "bar"),
+                "baz",
+                (
+                    "Unrecognized contract type 'baz'. Did you mean 'bar'? "
+                    "Available contract types: bar, foo."
+                ),
+            ),
+            (
+                ("foo", "bar"),
+                "unrelated",
+                "Unrecognized contract type 'unrelated'. Available contract types: bar, foo.",
+            ),
+            (
+                (),
+                "baz",
+                "Unrecognized contract type 'baz'.",
+            ),
+            (
+                ("layers", "forbidden"),
+                123,
+                "Unrecognized contract type '123'. Available contract types: forbidden, layers.",
+            ),
+            (
+                ("layers", "forbidden"),
+                ["layers"],
+                (
+                    "Unrecognized contract type '['layers']'. "
+                    "Available contract types: forbidden, layers."
+                ),
+            ),
+        ),
+    )
+    def test_unrecognized_contract_type_message(
+        self, registered_names, requested_name, expected_message
+    ):
+        registry = ContractRegistry()
+        for registered_name in registered_names:
+            registry.register(MyContract, name=registered_name)
+
+        with pytest.raises(NoSuchContractType) as exc_info:
+            registry.get_contract_class(requested_name)
+
+        assert str(exc_info.value) == expected_message
+
 
 class ContractWithIgnoredImports(MyContract):
     ignored_imports = MyField(required=False)
