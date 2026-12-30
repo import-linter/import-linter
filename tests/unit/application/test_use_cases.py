@@ -25,8 +25,11 @@ from importlinter.application.use_cases import (
     lint_imports,
     read_user_options,
 )
-from importlinter.application.user_options import InvalidUserOptions, UserOptions
-from importlinter.domain.contract import NoSuchContractType
+from importlinter.application.user_options import (
+    InvalidContractConfiguration,
+    InvalidUserOptions,
+    UserOptions,
+)
 from importlinter.domain.dotfile import DotGraph, Edge, EdgeArrowhead, EdgeStyle
 from tests.adapters.building import FakeGraphBuilder
 from tests.adapters.timing import FakeTimer
@@ -99,37 +102,54 @@ class TestCheckContractsAndPrintReport:
             """
         )
 
-    def test_unrecognized_contract_type_in_default_config(self):
-        self._configure(
-            contracts_options=[{"type": "layer", "name": "Bad contract"}],
+    def test_unrecognized_contract_type(self):
+        self._configure(contracts_options=[{"type": "layer", "name": "Bad contract"}])
+
+        with console.capture() as capture:
+            result = lint_imports(no_logo=True)
+
+        assert result == FAILURE
+        assert _collapse_whitespace(capture.get()) == (
+            'Contract "Bad contract" is not configured correctly: '
+            "type: Unrecognized contract type 'layer'. Did you mean 'layers'? "
+            "Available contract types: acyclic_siblings, always_fails, always_passes, fields, "
+            "forbidden, independence, layers, noisy, private_modules, protected."
         )
 
-        with pytest.raises(
-            NoSuchContractType,
-            match=re.escape(
-                "Contract 'Bad contract' has unrecognized contract type 'layer'. "
-                "Did you mean 'layers'? Available contract types: acyclic_siblings, "
-                "always_fails, always_passes, fields, forbidden, independence, layers, "
-                "noisy, private_modules, protected."
+    @pytest.mark.parametrize(
+        "contract_options, expected_summary, expected_error",
+        (
+            (
+                {"name": "Foo"},
+                'Contract "Foo" is not configured correctly:',
+                "This is a required field.",
             ),
-        ):
+            (
+                {"type": "unrelated"},
+                "A contract is not configured correctly:",
+                "Unrecognized contract type 'unrelated'. Available contract types: ",
+            ),
+            (
+                {"name": "Foo", "type": 123},
+                'Contract "Foo" is not configured correctly:',
+                "Unrecognized contract type 123. Available contract types: ",
+            ),
+            (
+                {"name": "Foo", "type": ["layers"]},
+                'Contract "Foo" is not configured correctly:',
+                "Unrecognized contract type ['layers']. Available contract types: ",
+            ),
+        ),
+    )
+    def test_invalid_contract_type(self, contract_options, expected_summary, expected_error):
+        self._configure(contracts_options=[contract_options])
+
+        with pytest.raises(InvalidContractConfiguration) as exc_info:
             lint_imports(is_debug_mode=True)
 
-    @pytest.mark.parametrize("invalid_type", (123, ["layers"]))
-    def test_unrecognized_non_string_contract_type_in_default_config(self, invalid_type):
-        self._configure(
-            contracts_options=[{"type": invalid_type, "name": "Bad contract"}],
-        )
-
-        with pytest.raises(
-            NoSuchContractType,
-            match=re.escape(
-                f"Contract 'Bad contract' has unrecognized contract type '{invalid_type}'. "
-                "Available contract types: acyclic_siblings, always_fails, always_passes, "
-                "fields, forbidden, independence, layers, noisy, private_modules, protected."
-            ),
-        ):
-            lint_imports(is_debug_mode=True)
+        assert exc_info.value.summary == expected_summary
+        assert list(exc_info.value.errors) == ["type"]
+        assert exc_info.value.errors["type"].startswith(expected_error)
 
     def test_one_failure(self):
         self._configure(
@@ -1369,11 +1389,10 @@ class TestMultipleConfigFiles:
         )
 
         with pytest.raises(
-            NoSuchContractType,
+            InvalidContractConfiguration,
             match=re.escape(
-                "Contract 'Contract two' in extra.ini has unrecognized contract type 'custom'. "
-                "Available contract types: acyclic_siblings, always_fails, always_passes, "
-                "forbidden, independence, layers, private_modules, protected."
+                'Contract "Contract two" in extra.ini is not configured correctly:\n'
+                "type: Unrecognized contract type 'custom'. Available contract types: "
             ),
         ):
             lint_imports(config_filenames=("main.ini", "extra.ini"), is_debug_mode=True)
@@ -1389,11 +1408,10 @@ class TestMultipleConfigFiles:
         )
 
         with pytest.raises(
-            NoSuchContractType,
+            InvalidContractConfiguration,
             match=re.escape(
-                "Contract 'Contract one' in main.ini has unrecognized contract type 'my_custm'. "
-                "Did you mean 'my_custom'? Available contract types: acyclic_siblings, forbidden, "
-                "independence, layers, my_custom, private_modules, protected."
+                'Contract "Contract one" in main.ini is not configured correctly:\n'
+                "type: Unrecognized contract type 'my_custm'. Did you mean 'my_custom'?"
             ),
         ):
             lint_imports(config_filenames=("main.ini",), is_debug_mode=True)

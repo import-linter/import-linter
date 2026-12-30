@@ -5,6 +5,7 @@ from importlinter.domain.contract import Contract, ContractCheck
 
 from . import output
 from .ports.reporting import Report
+from .user_options import InvalidContractConfiguration
 
 TEXT_LOGO = """
 ╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
@@ -137,7 +138,10 @@ def render_exception(exception: Exception) -> None:
     """
     Render any exception to the console.
     """
-    output.print_error(str(exception))
+    if isinstance(exception, InvalidContractConfiguration):
+        _render_invalid_contract_configuration(exception)
+    else:
+        output.print_error(str(exception))
 
 
 # Private functions
@@ -146,10 +150,18 @@ def render_exception(exception: Exception) -> None:
 
 def _render_could_not_run(report: Report) -> None:
     for contract_name, exception in report.invalid_contract_options.items():
-        output.print_error(f'Contract "{contract_name}" is not configured correctly:')
-        for field_name, message in exception.errors.items():
-            output.indent_cursor()
-            output.print_error(f"{field_name}: {message}", bold=False)
+        _render_invalid_contract_configuration(
+            InvalidContractConfiguration(exception.errors, contract_name=contract_name)
+        )
+
+
+def _render_invalid_contract_configuration(exception: InvalidContractConfiguration) -> None:
+    # The text includes values from the user's configuration, so escape anything in it that looks
+    # like Rich markup.
+    output.print_error(escape(exception.summary))
+    for option_name, message in exception.errors.items():
+        output.indent_cursor()
+        output.print_error(escape(f"{option_name}: {message}"), bold=False)
 
 
 def _build_result_suffix_text(ignored_import_count: int, warnings_count: int) -> str:

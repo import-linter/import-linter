@@ -6,6 +6,7 @@ from grimp import ImportGraph
 from importlinter.application import rendering
 from importlinter.application.output import console
 from importlinter.application.ports.reporting import Report
+from importlinter.application.user_options import InvalidContractConfiguration
 from importlinter.domain.contract import InvalidContractOptions
 from tests.helpers.contracts import AlwaysFailsContract, AlwaysPassesContract
 
@@ -51,6 +52,24 @@ class TestRenderContractResultLine:
             rendering.render_contract_result_line(contract, contract_check, duration=None)
 
         assert capture.get() == "My contract BROKEN\n"
+
+
+def test_render_exception_for_invalid_contract_configuration():
+    # The square brackets check that user-supplied text isn't treated as Rich markup.
+    exception = InvalidContractConfiguration(
+        {"foo": "Unrecognized value '[/red]'.", "bar": "This is a required field."},
+        contract_name="Layers [core]",
+        filename="config.toml",
+    )
+
+    with console.capture() as capture:
+        rendering.render_exception(exception)
+
+    assert capture.get() == (
+        'Contract "Layers [core]" in config.toml is not configured correctly:\n'
+        "    foo: Unrecognized value '[/red]'.\n"
+        "    bar: This is a required field.\n"
+    )
 
 
 @pytest.mark.parametrize(

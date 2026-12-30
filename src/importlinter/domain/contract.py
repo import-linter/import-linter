@@ -1,6 +1,5 @@
 import abc
 import difflib
-from collections.abc import Iterable
 from typing import Any
 
 from grimp import ImportGraph
@@ -197,34 +196,6 @@ class NoSuchContractType(Exception):
     pass
 
 
-def format_unrecognized_contract_type_message(
-    name: object,
-    available_names: Iterable[str],
-    contract_name: str | None = None,
-    location: str | None = None,
-) -> str:
-    if contract_name and location:
-        message = (
-            f"Contract '{contract_name}' in {location} has unrecognized contract type '{name}'."
-        )
-    elif contract_name:
-        message = f"Contract '{contract_name}' has unrecognized contract type '{name}'."
-    elif location:
-        message = f"Unrecognized contract type '{name}' in {location}."
-    else:
-        message = f"Unrecognized contract type '{name}'."
-
-    available = sorted(set(available_names))
-    close_matches = (
-        difflib.get_close_matches(name, available, n=1) if isinstance(name, str) else []
-    )
-    if close_matches:
-        message += f" Did you mean '{close_matches[0]}'?"
-    if available:
-        message += f" Available contract types: {', '.join(available)}."
-    return message
-
-
 class ContractRegistry:
     def __init__(self) -> None:
         self._classes_by_name: dict[str, type[Contract]] = {}
@@ -238,10 +209,8 @@ class ContractRegistry:
     def get_contract_class(self, name: str) -> type[Contract]:
         try:
             return self._classes_by_name[name]
-        except (KeyError, TypeError):
-            raise NoSuchContractType(
-                format_unrecognized_contract_type_message(name, self._classes_by_name)
-            )
+        except KeyError:
+            raise NoSuchContractType(name)
 
 
 registry = ContractRegistry()

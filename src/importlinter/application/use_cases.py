@@ -1,3 +1,4 @@
+import difflib
 import importlib
 import importlib.util
 import itertools
@@ -21,7 +22,6 @@ from ..domain.contract import (
     Contract,
     InvalidContractOptions,
     NoSuchContractType,
-    format_unrecognized_contract_type_message,
     registry,
 )
 from ..domain.fields import BooleanField, ValidationError
@@ -32,7 +32,7 @@ from .ports.reporting import Report
 from .rendering import render_exception, render_report, format_duration
 from ..domain.dotfile import DotGraph, Edge, EdgeArrowhead, EdgeStyle
 from .sentinels import NotSupplied
-from .user_options import InvalidUserOptions, UserOptions
+from .user_options import InvalidContractConfiguration, InvalidUserOptions, UserOptions
 
 # Public functions
 # ----------------
@@ -415,24 +415,43 @@ def _get_contract_class(
     Custom contract types are scoped to the file that registers them: they are only
     available to contracts in that same file, and they may replace a built-in type
     without affecting contracts in other files.
+
+    Raises:
+        InvalidContractConfiguration if the contract's type is missing or unrecognized.
     """
-    contract_type = contract_options["type"]
     own_contract_types = dict(_get_plugin_contract_types(config_source.user_options))
-    if isinstance(contract_type, str) and contract_type in own_contract_types:
-        return own_contract_types[contract_type]
-    try:
-        return registry.get_contract_class(contract_type)
-    except NoSuchContractType:
-        location = _display_filename(config_source.filename) if config_source.filename else None
-        available_names = {*registry.get_registered_names(), *own_contract_types}
-        raise NoSuchContractType(
-            format_unrecognized_contract_type_message(
-                contract_type,
-                available_names,
-                contract_name=contract_options.get("name"),
-                location=location,
-            )
-        ) from None
+
+    if "type" not in contract_options:
+        error = "This is a required field."
+    else:
+        contract_type = contract_options["type"]
+        # In TOML files, the type might not be a string.
+        if isinstance(contract_type, str):
+            if contract_type in own_contract_types:
+                return own_contract_types[contract_type]
+            try:
+                return registry.get_contract_class(contract_type)
+            except NoSuchContractType:
+                pass
+        error = _describe_unrecognized_contract_type(
+            contract_type,
+            available_types={*registry.get_registered_names(), *own_contract_types},
+        )
+
+    raise InvalidContractConfiguration(
+        {"type": error},
+        contract_name=contract_options.get("name"),
+        filename=_display_filename(config_source.filename) or None,
+    )
+
+
+def _describe_unrecognized_contract_type(contract_type: object, available_types: set[str]) -> str:
+    message = f"Unrecognized contract type {contract_type!r}."
+    if isinstance(contract_type, str):
+        close_matches = difflib.get_close_matches(contract_type, sorted(available_types), n=1)
+        if close_matches:
+            message += f" Did you mean '{close_matches[0]}'?"
+    return f"{message} Available contract types: {', '.join(sorted(available_types))}."
 
 
 def _graph_key(user_options: UserOptions) -> tuple:
