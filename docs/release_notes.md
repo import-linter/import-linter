@@ -8,7 +8,7 @@
 
 ### All contracts
 
-* Improve the error message when a contract's `type` is missing or unrecognized.
+* Improve the error message when a contract's `name` or `type` is missing, or its `type` is unrecognized.
 
 ### Private modules contracts
 

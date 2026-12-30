@@ -58,7 +58,7 @@ def test_render_exception_for_invalid_contract_configuration():
     # The square brackets check that user-supplied text isn't treated as Rich markup.
     exception = InvalidContractConfiguration(
         {"foo": "Unrecognized value '[/red]'.", "bar": "This is a required field."},
-        contract_name="Layers [core]",
+        contract='Contract "Layers [core]"',
         filename="config.toml",
     )
 

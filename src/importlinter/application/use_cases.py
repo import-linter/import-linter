@@ -21,7 +21,6 @@ from ..application import rendering
 from ..domain.contract import (
     Contract,
     InvalidContractOptions,
-    NoSuchContractType,
     registry,
 )
 from ..domain.fields import BooleanField, ValidationError
@@ -417,32 +416,49 @@ def _get_contract_class(
     without affecting contracts in other files.
 
     Raises:
-        InvalidContractConfiguration if the contract's type is missing or unrecognized.
+        InvalidContractConfiguration if the contract's name is missing, or if its type is
+        missing or unrecognized.
     """
     own_contract_types = dict(_get_plugin_contract_types(config_source.user_options))
+    contract_types = {**registry.get_contract_classes(), **own_contract_types}
 
-    if "type" not in contract_options:
-        error = "This is a required field."
-    else:
+    errors = {
+        option: "This is a required field."
+        for option in ("name", "type")
+        if option not in contract_options
+    }
+    if "type" not in errors:
         contract_type = contract_options["type"]
         # In TOML files, the type might not be a string.
-        if isinstance(contract_type, str):
-            if contract_type in own_contract_types:
-                return own_contract_types[contract_type]
-            try:
-                return registry.get_contract_class(contract_type)
-            except NoSuchContractType:
-                pass
-        error = _describe_unrecognized_contract_type(
-            contract_type,
-            available_types={*registry.get_registered_names(), *own_contract_types},
-        )
+        if not isinstance(contract_type, str) or contract_type not in contract_types:
+            errors["type"] = _describe_unrecognized_contract_type(
+                contract_type, available_types=set(contract_types)
+            )
 
-    raise InvalidContractConfiguration(
-        {"type": error},
-        contract_name=contract_options.get("name"),
-        filename=_display_filename(config_source.filename) or None,
+    if errors:
+        raise InvalidContractConfiguration(
+            errors,
+            contract=_describe_contract(config_source, contract_options),
+            filename=_display_filename(config_source.filename) or None,
+        )
+    return contract_types[contract_options["type"]]
+
+
+def _describe_contract(config_source: ConfigSource, contract_options: dict[str, Any]) -> str:
+    """
+    Return text that identifies the contract to the user, even if it has no name.
+    """
+    if "name" in contract_options:
+        return f'Contract "{contract_options["name"]}"'
+    if "id" in contract_options:
+        return f'Contract with id "{contract_options["id"]}"'
+    # Ids are optional in TOML files, so fall back to the contract's position in the file.
+    position = next(
+        position
+        for position, options in enumerate(config_source.user_options.contracts_options, start=1)
+        if options is contract_options
     )
+    return f"Contract number {position}"
 
 
 def _describe_unrecognized_contract_type(contract_type: object, available_types: set[str]) -> str:

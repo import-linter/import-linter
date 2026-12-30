@@ -125,8 +125,8 @@ class TestCheckContractsAndPrintReport:
                 "This is a required field.",
             ),
             (
-                {"type": "unrelated"},
-                "A contract is not configured correctly:",
+                {"name": "Foo", "type": "unrelated"},
+                'Contract "Foo" is not configured correctly:',
                 "Unrecognized contract type 'unrelated'. Available contract types: ",
             ),
             (
@@ -150,6 +150,37 @@ class TestCheckContractsAndPrintReport:
         assert exc_info.value.summary == expected_summary
         assert list(exc_info.value.errors) == ["type"]
         assert exc_info.value.errors["type"].startswith(expected_error)
+
+    @pytest.mark.parametrize(
+        "contract_options, expected_summary, expected_errors",
+        (
+            (
+                {"type": "always_passes", "id": "foo"},
+                'Contract with id "foo" is not configured correctly:',
+                {"name": "This is a required field."},
+            ),
+            (
+                {"type": "always_passes"},
+                "Contract number 2 is not configured correctly:",
+                {"name": "This is a required field."},
+            ),
+            (
+                {},
+                "Contract number 2 is not configured correctly:",
+                {"name": "This is a required field.", "type": "This is a required field."},
+            ),
+        ),
+    )
+    def test_missing_contract_name(self, contract_options, expected_summary, expected_errors):
+        self._configure(
+            contracts_options=[{"type": "always_passes", "name": "Valid"}, contract_options]
+        )
+
+        with pytest.raises(InvalidContractConfiguration) as exc_info:
+            lint_imports(is_debug_mode=True)
+
+        assert exc_info.value.summary == expected_summary
+        assert exc_info.value.errors == expected_errors
 
     def test_one_failure(self):
         self._configure(

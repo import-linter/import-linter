@@ -203,8 +203,11 @@ class ContractRegistry:
     def register(self, contract_class: type[Contract], name: str) -> None:
         self._classes_by_name[name] = contract_class
 
-    def get_registered_names(self) -> tuple[str, ...]:
-        return tuple(sorted(self._classes_by_name))
+    def get_contract_classes(self) -> dict[str, type[Contract]]:
+        """
+        Return all the registered contract classes, keyed by name.
+        """
+        return dict(self._classes_by_name)
 
     def get_contract_class(self, name: str) -> type[Contract]:
         try:

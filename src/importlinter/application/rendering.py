@@ -151,7 +151,7 @@ def render_exception(exception: Exception) -> None:
 def _render_could_not_run(report: Report) -> None:
     for contract_name, exception in report.invalid_contract_options.items():
         _render_invalid_contract_configuration(
-            InvalidContractConfiguration(exception.errors, contract_name=contract_name)
+            InvalidContractConfiguration(exception.errors, contract=f'Contract "{contract_name}"')
         )
 
 
