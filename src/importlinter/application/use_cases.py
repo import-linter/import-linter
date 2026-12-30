@@ -2,7 +2,7 @@ import importlib
 import importlib.util
 import itertools
 import os
-from collections.abc import Iterable, Sequence, Set
+from collections.abc import Generator, Iterable, Sequence, Set
 from dataclasses import dataclass
 from copy import copy, deepcopy
 from typing import Any
@@ -552,36 +552,46 @@ def _check_contracts(
                 if contract_checking_progress is None
                 else contract_checking_progress.track(contracts_to_check)
             )
-            for (
-                contract_class,
-                contract_options,
-                session_options,
-                graph,
-            ) in tracked_contracts:
-                try:
-                    contract = contract_class(
-                        name=contract_options["name"],
-                        session_options=session_options,
-                        contract_options=contract_options,
-                    )
-                except InvalidContractOptions as e:
-                    report.add_invalid_contract_options(contract_options["name"], e)
-                    return report
+            try:
+                for (
+                    contract_class,
+                    contract_options,
+                    session_options,
+                    graph,
+                ) in tracked_contracts:
+                    try:
+                        contract = contract_class(
+                            name=contract_options["name"],
+                            session_options=session_options,
+                            contract_options=contract_options,
+                        )
+                    except InvalidContractOptions as e:
+                        report.add_invalid_contract_options(contract_options["name"], e)
+                        return report
 
-                if live is not None:
-                    live.update(f"[dim]Checking {contract_options['name']}")
-                output.verbose_print(verbose, f"Checking {contract.name}...")
+                    if live is not None:
+                        live.update(f"[dim]Checking {contract_options['name']}")
+                    output.verbose_print(verbose, f"Checking {contract.name}...")
 
-                with settings.TIMER as timer:
-                    # Make a copy so that contracts can mutate the graph without affecting
-                    # other contract checks.
-                    copy_of_graph = deepcopy(graph)
-                    check = contract.check(copy_of_graph, verbose=verbose)
-                duration_ms = timer.duration_in_ms
-                check.warnings = [*contract.deprecation_warnings, *check.warnings]
-                report.add_contract_check(contract, check, duration=duration_ms)
-                if verbose:
-                    rendering.render_contract_result_line(contract, check, duration=duration_ms)
+                    with settings.TIMER as timer:
+                        # Make a copy so that contracts can mutate the graph without affecting
+                        # other contract checks.
+                        copy_of_graph = deepcopy(graph)
+                        check = contract.check(copy_of_graph, verbose=verbose)
+                    duration_ms = timer.duration_in_ms
+                    check.warnings = [*contract.deprecation_warnings, *check.warnings]
+                    report.add_contract_check(contract, check, duration=duration_ms)
+                    if verbose:
+                        rendering.render_contract_result_line(
+                            contract, check, duration=duration_ms
+                        )
+            finally:
+                # Close the tracking generator now, rather than leaving it to garbage
+                # collection. On an early return, the exception stored on the report keeps
+                # this frame (and so the generator) alive until interpreter shutdown, when
+                # rich can no longer join its tracking thread.
+                if isinstance(tracked_contracts, Generator):
+                    tracked_contracts.close()
 
     output.verbose_print(verbose, newline=True)
     return report

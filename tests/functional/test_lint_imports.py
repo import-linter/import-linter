@@ -1,5 +1,6 @@
 import io
 import os
+import subprocess
 import sys
 from pathlib import Path
 from unittest.mock import patch
@@ -95,6 +96,32 @@ def test_lint_imports(working_directory, config_filename, expected_result):
         result = cli.lint_imports()
 
     assert expected_result == result
+
+
+def test_lint_imports_exits_cleanly_with_invalid_contract_options(tmp_path):
+    # Run in a subprocess: the regression this guards against (an unclosed progress-tracking
+    # generator failing to join its thread) only shows up at interpreter shutdown.
+    config = tmp_path / ".importlinter"
+    config.write_text(
+        "[importlinter]\n"
+        "root_package = testpackage\n\n"
+        "[importlinter:contract:one]\n"
+        "name = Contract with a misspelt option\n"
+        "type = acyclic_siblings\n"
+        "ancestores = testpackage\n",
+        encoding="utf-8",
+    )
+
+    result = subprocess.run(
+        ["lint-imports", str(config), "--no-cache"],
+        capture_output=True,
+        cwd=testpackage_directory,
+    )
+
+    assert result.returncode == cli.EXIT_STATUS_ERROR
+    assert b"is not configured correctly" in result.stdout
+    assert b"Exception ignored" not in result.stderr
+    assert b"Traceback" not in result.stderr
 
 
 def test_lint_imports_renders_broken_contract_guidance_for_broken_contract(capsys):
