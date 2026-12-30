@@ -34,7 +34,7 @@ readme = "README.md"
 
 [project.optional-dependencies]
 ui = [
-    "fastapi>=0.113",
+    "fastapi>=0.133.0",
     "typing-extensions>=4.10.0.0",
     "uvicorn>=0.17.1",
 ]
@@ -105,7 +105,7 @@ import-linter = { workspace = true }
 dev = [
     {include-group = "dev-minimal"},
     "import-linter[ui]",
-    "httpx>=0.28.1",
+    "httpx2>=2.0.0",
 ]
 dev-minimal = [
     "mypy>=2.4.1",
